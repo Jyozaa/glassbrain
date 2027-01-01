@@ -98,6 +98,8 @@ export function InspectorDrawer() {
 
   const glassOpacity = useBrainStore((s) => s.glassOpacity);
   const setGlassOpacity = useBrainStore((s) => s.setGlassOpacity);
+  const inflation = useBrainStore((s) => s.inflation);
+  const setInflation = useBrainStore((s) => s.setInflation);
   const threshold = useBrainStore((s) => s.threshold);
   const setThreshold = useBrainStore((s) => s.setThreshold);
   const smoothing = useBrainStore((s) => s.smoothing);
@@ -163,7 +165,7 @@ export function InspectorDrawer() {
           </div>
 
           {/* Body */}
-          <div className="flex-1 space-y-5 overflow-y-auto px-3.5 py-3.5">
+          <div className="flex-1 space-y-4 overflow-y-auto px-3.5 py-3">
             {tab === 'view' && (
               <>
                 <section className="space-y-2">
@@ -196,6 +198,18 @@ export function InspectorDrawer() {
                   <h3 className="font-mono text-[10px] tracking-[0.06em] text-[#8A94A6] uppercase">
                     Cortical Optics
                   </h3>
+                  <div className="space-y-1">
+                    <SliderRow
+                      label="Cortical Inflation"
+                      value={inflation}
+                      onChange={setInflation}
+                      format={(v) => `${Math.round(v * 100)}%`}
+                    />
+                    <div className="flex items-center justify-between font-mono text-[9px] text-[#8A94A6]/80">
+                      <span>Pial</span>
+                      <span>Inflated</span>
+                    </div>
+                  </div>
                   <SliderRow
                     label="Glass Shell Opacity"
                     value={glassOpacity}
@@ -227,7 +241,7 @@ export function InspectorDrawer() {
                   />
                   <ToggleRow
                     label="10–20 Sensors"
-                    description="Standard 19-channel scalp montage"
+                    description="32-channel scalp montage (fsaverage)"
                     checked={showElectrodes}
                     onChange={setShowElectrodes}
                   />
@@ -253,11 +267,15 @@ export function InspectorDrawer() {
                   <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-2.5 font-mono text-[11px]">
                     <div>
                       <p className="text-[10px] text-[#8A94A6]">Mesh Source</p>
-                      <p className="text-[#E6EAF0]">Preview v1</p>
+                      <p className="text-[#E6EAF0]">fsaverage5 (ico5)</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-[#8A94A6]">Electrodes</p>
-                      <p className="text-[#E6EAF0] tabular-nums">19 (10–20)</p>
+                      <p className="text-[#E6EAF0] tabular-nums">32 (10–20)</p>
+                    </div>
+                    <div className="col-span-2">
+                      <p className="text-[10px] text-[#8A94A6]">Topology</p>
+                      <p className="text-[#E6EAF0] tabular-nums">20,484 verts · 40,960 tris</p>
                     </div>
                   </div>
                 </section>

@@ -12,9 +12,8 @@ export type InspectorTab = 'view' | 'anatomy' | 'lab';
 
 /**
  * Standardized binary cortical geometry contract.
- * Phase 1 supplies a deterministic dual-hemisphere gyral preview mesh;
- * Phase 2 drops in exact FreeSurfer `fsaverage` pial/inflated meshes exported
- * from MNE-Python with zero shader rewrites.
+ * Consumes real FreeSurfer `fsaverage5` pial/inflated surfaces and morphological
+ * curvature/sulcal maps in Surface RAS millimeters, with procedural fallback.
  */
 export interface CorticalMeshData {
   positions: Float32Array;
@@ -22,6 +21,10 @@ export interface CorticalMeshData {
   indices: Uint32Array;
   sulcalDepth: Float32Array;
   activations: Float32Array;
+  inflatedPositions?: Float32Array;
+  inflatedNormals?: Float32Array;
+  curvature?: Float32Array;
+  centerOffsetMm?: [number, number, number];
   hemisphere: Hemisphere;
   coordinateFrame: CoordinateFrame;
   vertexCount: number;
@@ -29,11 +32,65 @@ export interface CorticalMeshData {
   sourceTag: string;
 }
 
+export interface HeadShellData {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  vertexCount: number;
+  triangleCount: number;
+}
+
 export interface ElectrodeNode {
   label: string;
   position: [number, number, number];
+  normal?: [number, number, number];
   active: boolean;
   region: 'frontal' | 'central' | 'temporal' | 'parietal' | 'occipital';
+}
+
+export interface AnatomyManifest {
+  version: number;
+  dataset: string;
+  source: string;
+  coordinateFrame: CoordinateFrame;
+  units: string;
+  mmToScene: number;
+  centerOffsetMm: [number, number, number];
+  inflatedScale: number;
+  inflatedMedialGapMm: number;
+  cortex: {
+    lhVertexCount: number;
+    rhVertexCount: number;
+    vertexCount: number;
+    triangleCount: number;
+    files: {
+      pialPositions: string;
+      inflatedPositions: string;
+      pialNormals: string;
+      inflatedNormals: string;
+      indices: string;
+      curv: string;
+      sulc: string;
+    };
+  };
+  headShell: {
+    surface: string;
+    vertexCount: number;
+    triangleCount: number;
+    files: {
+      positions: string;
+      normals: string;
+      indices: string;
+    };
+  };
+  electrodes: {
+    montage: string;
+    count: number;
+    file: string;
+  };
+  fileSizesBytes: Record<string, number>;
+  totalBytesRaw: number;
+  totalBytesGzip: number;
 }
 
 export interface BandMeta {

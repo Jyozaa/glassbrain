@@ -1,0 +1,482 @@
+[
+  {
+    "label": "Fp1",
+    "position": [
+      -28.5364,
+      88.2298,
+      -66.0589
+    ],
+    "normal": [
+      -0.00746,
+      0.90583,
+      -0.42357
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "Fp2",
+    "position": [
+      34.0418,
+      88.505,
+      -63.2608
+    ],
+    "normal": [
+      0.2096,
+      0.9387,
+      -0.27371
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "F7",
+    "position": [
+      -81.7096,
+      32.6168,
+      -67.1273
+    ],
+    "normal": [
+      -0.99304,
+      0.0633,
+      -0.09934
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "F3",
+    "position": [
+      -74.9046,
+      51.1173,
+      -9.976
+    ],
+    "normal": [
+      -0.90633,
+      0.41735,
+      0.06618
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "Fz",
+    "position": [
+      1.4488,
+      85.6805,
+      46.5124
+    ],
+    "normal": [
+      0.00093,
+      0.78006,
+      0.62571
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "F4",
+    "position": [
+      76.0564,
+      50.2394,
+      -11.3233
+    ],
+    "normal": [
+      0.92782,
+      0.36673,
+      0.06821
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "F8",
+    "position": [
+      82.407,
+      34.7595,
+      -67.5868
+    ],
+    "normal": [
+      0.98663,
+      0.05507,
+      -0.15339
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "FC5",
+    "position": [
+      -83.9999,
+      6.1236,
+      -31.9535
+    ],
+    "normal": [
+      -0.9974,
+      0.01972,
+      -0.06936
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "FC1",
+    "position": [
+      -63.7191,
+      23.1158,
+      51.0636
+    ],
+    "normal": [
+      -0.72274,
+      0.29944,
+      0.62288
+    ],
+    "active": true,
+    "region": "central"
+  },
+  {
+    "label": "FC2",
+    "position": [
+      68.7413,
+      22.6869,
+      44.0123
+    ],
+    "normal": [
+      0.8099,
+      0.28729,
+      0.5114
+    ],
+    "active": true,
+    "region": "central"
+  },
+  {
+    "label": "FC6",
+    "position": [
+      84.6333,
+      8.0103,
+      -31.4413
+    ],
+    "normal": [
+      0.99817,
+      0.05069,
+      -0.03296
+    ],
+    "active": true,
+    "region": "frontal"
+  },
+  {
+    "label": "T7",
+    "position": [
+      -81.0377,
+      -26.5663,
+      -66.3456
+    ],
+    "normal": [
+      -0.91353,
+      -0.09543,
+      -0.39542
+    ],
+    "active": true,
+    "region": "temporal"
+  },
+  {
+    "label": "C3",
+    "position": [
+      -84.0518,
+      -29.672,
+      8.3628
+    ],
+    "normal": [
+      -0.98433,
+      -0.15695,
+      0.08044
+    ],
+    "active": true,
+    "region": "central"
+  },
+  {
+    "label": "Cz",
+    "position": [
+      0.5076,
+      -47.1456,
+      78.8224
+    ],
+    "normal": [
+      -0.02909,
+      -0.50831,
+      0.86068
+    ],
+    "active": true,
+    "region": "central"
+  },
+  {
+    "label": "C4",
+    "position": [
+      83.0654,
+      -27.4345,
+      7.3549
+    ],
+    "normal": [
+      0.98482,
+      -0.14833,
+      0.09014
+    ],
+    "active": true,
+    "region": "central"
+  },
+  {
+    "label": "T8",
+    "position": [
+      82.2761,
+      -25.5262,
+      -65.1219
+    ],
+    "normal": [
+      0.93779,
+      -0.10927,
+      -0.32956
+    ],
+    "active": true,
+    "region": "temporal"
+  },
+  {
+    "label": "CP5",
+    "position": [
+      -76.0486,
+      -58.6132,
+      -28.4877
+    ],
+    "normal": [
+      -0.93702,
+      -0.33905,
+      -0.08393
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "CP1",
+    "position": [
+      -43.0964,
+      -75.4273,
+      40.3487
+    ],
+    "normal": [
+      -0.52218,
+      -0.68837,
+      0.50346
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "CP2",
+    "position": [
+      48.9964,
+      -73.5165,
+      37.4624
+    ],
+    "normal": [
+      0.59571,
+      -0.68558,
+      0.41846
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "CP6",
+    "position": [
+      76.7781,
+      -55.8718,
+      -28.3651
+    ],
+    "normal": [
+      0.95049,
+      -0.31063,
+      0.00834
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "P7",
+    "position": [
+      -60.6136,
+      -74.9407,
+      -59.8924
+    ],
+    "normal": [
+      -0.7105,
+      -0.65753,
+      -0.2507
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "P3",
+    "position": [
+      -49.4255,
+      -90.1366,
+      -5.9271
+    ],
+    "normal": [
+      -0.56844,
+      -0.81287,
+      0.12697
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "Pz",
+    "position": [
+      1.913,
+      -96.4,
+      20.934
+    ],
+    "normal": [
+      -0.01809,
+      -0.93074,
+      0.36524
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "P4",
+    "position": [
+      52.2572,
+      -86.2741,
+      -5.7083
+    ],
+    "normal": [
+      0.62548,
+      -0.77231,
+      0.11097
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "P8",
+    "position": [
+      64.0803,
+      -73.9654,
+      -62.0218
+    ],
+    "normal": [
+      0.73596,
+      -0.66892,
+      -0.10442
+    ],
+    "active": true,
+    "region": "parietal"
+  },
+  {
+    "label": "PO7",
+    "position": [
+      -41.6093,
+      -91.7697,
+      -55.5794
+    ],
+    "normal": [
+      -0.5525,
+      -0.81134,
+      -0.19096
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "PO3",
+    "position": [
+      -30.35,
+      -101.3271,
+      -25.2698
+    ],
+    "normal": [
+      -0.33712,
+      -0.94135,
+      -0.01482
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "POz",
+    "position": [
+      1.4817,
+      -105.3015,
+      -12.7744
+    ],
+    "normal": [
+      0.03703,
+      -0.99738,
+      0.06214
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "PO4",
+    "position": [
+      32.329,
+      -100.1893,
+      -26.2312
+    ],
+    "normal": [
+      0.41423,
+      -0.91017,
+      0.00064
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "PO8",
+    "position": [
+      45.6603,
+      -90.8273,
+      -55.2645
+    ],
+    "normal": [
+      0.59374,
+      -0.78832,
+      -0.16129
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "O1",
+    "position": [
+      -22.9829,
+      -101.2806,
+      -50.5088
+    ],
+    "normal": [
+      -0.20238,
+      -0.96504,
+      -0.16654
+    ],
+    "active": true,
+    "region": "occipital"
+  },
+  {
+    "label": "O2",
+    "position": [
+      26.2182,
+      -100.3425,
+      -50.0856
+    ],
+    "normal": [
+      0.22146,
+      -0.95835,
+      -0.18033
+    ],
+    "active": true,
+    "region": "occipital"
+  }
+]

@@ -41,7 +41,7 @@ export function StatusHud() {
       <span aria-hidden="true" className="text-white/20">
         ·
       </span>
-      <span>Phase 1 Preview</span>
+      <span>fsaverage5</span>
     </div>
   );
 }

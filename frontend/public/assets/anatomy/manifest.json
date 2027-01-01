@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "dataset": "fsaverage5",
+  "source": "FreeSurfer 6 fsaverage (ico-5) via MNE-Python 1.13.2",
+  "coordinateFrame": "SurfaceRAS",
+  "units": "mm",
+  "mmToScene": 0.01,
+  "centerOffsetMm": [
+    0.5785,
+    -17.807,
+    15.563
+  ],
+  "inflatedScale": 0.78,
+  "inflatedMedialGapMm": 12.0,
+  "cortex": {
+    "lhVertexCount": 10242,
+    "rhVertexCount": 10242,
+    "vertexCount": 20484,
+    "triangleCount": 40960,
+    "files": {
+      "pialPositions": "pial_positions.bin",
+      "inflatedPositions": "inflated_positions.bin",
+      "pialNormals": "pial_normals.bin",
+      "inflatedNormals": "inflated_normals.bin",
+      "indices": "indices.bin",
+      "curv": "curv.bin",
+      "sulc": "sulc.bin"
+    }
+  },
+  "headShell": {
+    "surface": "outer_skin (BEM 5120)",
+    "vertexCount": 2562,
+    "triangleCount": 5120,
+    "files": {
+      "positions": "head_positions.bin",
+      "normals": "head_normals.bin",
+      "indices": "head_indices.bin"
+    }
+  },
+  "electrodes": {
+    "montage": "colin27_1020",
+    "count": 32,
+    "file": "electrodes.json"
+  },
+  "fileSizesBytes": {
+    "pial_positions.bin": 245808,
+    "inflated_positions.bin": 245808,
+    "pial_normals.bin": 245808,
+    "inflated_normals.bin": 245808,
+    "indices.bin": 491520,
+    "curv.bin": 81936,
+    "sulc.bin": 81936,
+    "head_positions.bin": 30744,
+    "head_normals.bin": 30744,
+    "head_indices.bin": 61440,
+    "electrodes.json": 6782
+  },
+  "totalBytesRaw": 1768334,
+  "totalBytesGzip": 1313015
+}

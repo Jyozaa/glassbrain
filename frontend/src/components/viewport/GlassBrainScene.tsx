@@ -1,6 +1,7 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { loadAnatomy, type LoadedAnatomy } from '@/lib/anatomyLoader';
 import { buildColormapTexture, type ColormapName } from '@/lib/colormaps';
 import { playbackClock, useBrainStore } from '@/store/useBrainStore';
 import {
@@ -10,10 +11,6 @@ import {
 } from '@/types/brain';
 import { createCorticalMaterial } from './corticalShader';
 import { createGlassShellMaterial } from './glassShellShader';
-import {
-  generateGlassShellGeometry,
-  generateProceduralBrainMesh,
-} from './proceduralBrain';
 import { SignalFlowLayer } from './SignalFlowLayer';
 import { CameraRig } from './CameraRig';
 
@@ -35,23 +32,41 @@ function usePrefersReducedMotion(): boolean {
 }
 
 interface BrainRigProps {
+  anatomy: LoadedAnatomy;
   reducedMotion: boolean;
 }
 
-function BrainRig({ reducedMotion }: BrainRigProps) {
-  const meshData = useMemo(() => generateProceduralBrainMesh(5), []);
-
+function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
   const corticalGeometry = useMemo(() => {
+    const c = anatomy.cortex;
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(meshData.normals, 3));
-    geo.setAttribute('aSulc', new THREE.BufferAttribute(meshData.sulcalDepth, 1));
-    geo.setAttribute('aActivation', new THREE.BufferAttribute(meshData.activations, 1));
-    geo.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(c.positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(c.normals, 3));
+    geo.setAttribute(
+      'aInflatedPosition',
+      new THREE.BufferAttribute(c.inflatedPositions ?? c.positions, 3)
+    );
+    geo.setAttribute(
+      'aInflatedNormal',
+      new THREE.BufferAttribute(c.inflatedNormals ?? c.normals, 3)
+    );
+    geo.setAttribute('aCurv', new THREE.BufferAttribute(c.curvature ?? c.sulcalDepth, 1));
+    geo.setAttribute('aSulc', new THREE.BufferAttribute(c.sulcalDepth, 1));
+    geo.setAttribute('aActivation', new THREE.BufferAttribute(c.activations, 1));
+    geo.setIndex(new THREE.BufferAttribute(c.indices, 1));
+    geo.computeBoundingSphere();
     return geo;
-  }, [meshData]);
+  }, [anatomy]);
 
-  const shellGeometry = useMemo(() => generateGlassShellGeometry(5), []);
+  const shellGeometry = useMemo(() => {
+    const h = anatomy.headShell;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(h.positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(h.normals, 3));
+    geo.setIndex(new THREE.BufferAttribute(h.indices, 1));
+    geo.computeBoundingSphere();
+    return geo;
+  }, [anatomy]);
 
   const colormapTextures = useMemo<Record<ColormapName, THREE.DataTexture>>(
     () => ({
@@ -62,12 +77,14 @@ function BrainRig({ reducedMotion }: BrainRigProps) {
     []
   );
 
-  const corticalMaterial = useMemo(
-    () => createCorticalMaterial(colormapTextures.cividis),
-    [colormapTextures]
-  );
+  const corticalMaterial = useMemo(() => {
+    const mat = createCorticalMaterial(colormapTextures.cividis);
+    const offset = anatomy.cortex.centerOffsetMm ?? [0, 0, 0];
+    mat.uniforms.uCenterOffsetMm.value.set(offset[0], offset[1], offset[2]);
+    return mat;
+  }, [colormapTextures, anatomy]);
 
-  const glassMaterial = useMemo(() => createGlassShellMaterial(0.26), []);
+  const glassMaterial = useMemo(() => createGlassShellMaterial(0.24), []);
 
   useEffect(() => {
     return () => {
@@ -94,15 +111,17 @@ function BrainRig({ reducedMotion }: BrainRigProps) {
     uniforms.uSmoothing.value = state.smoothing;
     uniforms.uSignedMode.value = state.colormap === 'crameri_vik' ? 1.0 : 0.0;
     uniforms.uPresetMode.value = state.preset === 'perturbation_delta' ? 1.0 : 0.0;
+    uniforms.uInflation.value = state.inflation;
 
     glassMaterial.uniforms.uOpacity.value = state.glassOpacity;
+    glassMaterial.uniforms.uInflation.value = state.inflation;
   });
 
   return (
     <group rotation={RAS_TO_THREE_ROTATION} scale={MM_TO_SCENE}>
       <mesh geometry={corticalGeometry} material={corticalMaterial} />
       <mesh geometry={shellGeometry} material={glassMaterial} renderOrder={2} />
-      <SignalFlowLayer reducedMotion={reducedMotion} />
+      <SignalFlowLayer electrodes={anatomy.electrodes} reducedMotion={reducedMotion} />
     </group>
   );
 }
@@ -138,6 +157,17 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, ErrorBounda
 export function GlassBrainScene() {
   const reducedMotion = usePrefersReducedMotion();
   const [contextLost, setContextLost] = useState(false);
+  const [anatomy, setAnatomy] = useState<LoadedAnatomy | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadAnatomy().then((loaded) => {
+      if (active) setAnatomy(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="relative h-full w-full bg-[#0B0D10]">
@@ -172,11 +202,18 @@ export function GlassBrainScene() {
             }}
           >
             <color attach="background" args={['#0B0D10']} />
-            <BrainRig reducedMotion={reducedMotion} />
+            {anatomy && <BrainRig anatomy={anatomy} reducedMotion={reducedMotion} />}
             <CameraRig reducedMotion={reducedMotion} />
           </Canvas>
         )}
       </CanvasErrorBoundary>
+      {!anatomy && !contextLost && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="font-mono text-[11px] tracking-[0.04em] text-[#8A94A6]">
+            Loading fsaverage5…
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -15,9 +15,10 @@ describe('useBrainStore & playbackClock', () => {
       preset: 'alpha_surge',
       band: 'alpha',
       colormap: 'cividis',
-      glassOpacity: 0.26,
-      threshold: 0.18,
-      smoothing: 0.45,
+      glassOpacity: 0.24,
+      inflation: 0.0,
+      threshold: 0.16,
+      smoothing: 0.48,
       showSignalFlow: true,
       showElectrodes: true,
       idleOrbit: true,
@@ -38,9 +39,13 @@ describe('useBrainStore & playbackClock', () => {
     expect(useBrainStore.getState().band).toBe('alpha');
   });
 
-  it('clamps numeric parameters and increments cameraResetToken', () => {
+  it('clamps numeric parameters including cortical inflation and increments cameraResetToken', () => {
     useBrainStore.getState().setGlassOpacity(5);
     expect(useBrainStore.getState().glassOpacity).toBe(1);
+    useBrainStore.getState().setInflation(1.5);
+    expect(useBrainStore.getState().inflation).toBe(1);
+    useBrainStore.getState().setInflation(-0.4);
+    expect(useBrainStore.getState().inflation).toBe(0);
     useBrainStore.getState().setThreshold(-1);
     expect(useBrainStore.getState().threshold).toBe(0);
     useBrainStore.getState().setSmoothing(Number.NaN);
@@ -63,7 +68,7 @@ describe('useBrainStore & playbackClock', () => {
     expect(playbackClock.time).toBe(pausedAt);
   });
 
-  it('renders reading-room UI chrome and toggles inspector cleanly', () => {
+  it('renders reading-room UI chrome with fsaverage5 badge and Cortical Inflation control', () => {
     render(
       <MotionConfig reducedMotion="always">
         <TopBar />
@@ -74,7 +79,7 @@ describe('useBrainStore & playbackClock', () => {
     );
 
     expect(screen.getByText('GlassBrain')).toBeTruthy();
-    expect(screen.getByText('Preview Mesh')).toBeTruthy();
+    expect(screen.getByText('fsaverage5 Anatomy')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cividis' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Inspector Drawer' })).toBeNull();
@@ -82,8 +87,13 @@ describe('useBrainStore & playbackClock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle Inspector Drawer' }));
     expect(screen.getByRole('complementary', { name: 'Inspector Drawer' })).toBeTruthy();
 
+    const inflationSlider = screen.getByRole('slider', { name: 'Cortical Inflation' });
+    fireEvent.change(inflationSlider, { target: { value: '0.75' } });
+    expect(useBrainStore.getState().inflation).toBeCloseTo(0.75);
+
     fireEvent.click(screen.getByRole('tab', { name: 'Anatomy' }));
     expect(screen.getByText('SurfaceRAS')).toBeTruthy();
+    expect(screen.getByText('fsaverage5 (ico5)')).toBeTruthy();
     expect(screen.getByText(/Brainchop/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Perturbation Preview' }));

@@ -39,6 +39,7 @@ export interface BrainState {
   band: FrequencyBand;
   colormap: ColormapName;
   glassOpacity: number;
+  inflation: number;
   threshold: number;
   smoothing: number;
   showSignalFlow: boolean;
@@ -55,6 +56,7 @@ export interface BrainState {
   setBand: (band: FrequencyBand) => void;
   setColormap: (colormap: ColormapName) => void;
   setGlassOpacity: (opacity: number) => void;
+  setInflation: (inflation: number) => void;
   setThreshold: (threshold: number) => void;
   setSmoothing: (smoothing: number) => void;
   setShowSignalFlow: (show: boolean) => void;
@@ -76,9 +78,10 @@ export const useBrainStore = create<BrainState>((set) => ({
   preset: 'alpha_surge',
   band: 'alpha',
   colormap: 'cividis',
-  glassOpacity: 0.26,
-  threshold: 0.18,
-  smoothing: 0.45,
+  glassOpacity: 0.24,
+  inflation: 0.0,
+  threshold: 0.16,
+  smoothing: 0.48,
   showSignalFlow: true,
   showElectrodes: true,
   idleOrbit: true,
@@ -93,11 +96,12 @@ export const useBrainStore = create<BrainState>((set) => ({
     set(() =>
       preset === 'perturbation_delta'
         ? { preset, colormap: 'crameri_vik', band: 'beta', threshold: 0.14 }
-        : { preset, colormap: 'cividis', band: 'alpha', threshold: 0.18 }
+        : { preset, colormap: 'cividis', band: 'alpha', threshold: 0.16 }
     ),
   setBand: (band) => set({ band }),
   setColormap: (colormap) => set({ colormap }),
   setGlassOpacity: (glassOpacity) => set({ glassOpacity: clamp01(glassOpacity) }),
+  setInflation: (inflation) => set({ inflation: clamp01(inflation) }),
   setThreshold: (threshold) => set({ threshold: clamp01(threshold) }),
   setSmoothing: (smoothing) => set({ smoothing: clamp01(smoothing) }),
   setShowSignalFlow: (showSignalFlow) => set({ showSignalFlow }),
