@@ -42,6 +42,8 @@ Thumbs.db
 # Large raw neuroimaging data & binary caches (never commit)
 physics/data/raw/
 physics/data/cache/
+physics/assets/*.glb
+physics/assets/*.obj
 *.nii
 *.nii.gz
 *.edf

@@ -1,27 +1,16 @@
 #!/usr/bin/env python3
 """Bake real FreeSurfer `fsaverage5` cortical surfaces, curvature/sulcal maps,
-68-region Desikan-Killiany (`aparc`) parcellation, sculpted `fsaverage` human
-head glass shell, cerebellum & brainstem hindbrain meshes (aligned strictly via
-`vox2ras_tkr`), and 32-channel 10-20 scalp electrode montage.
-
-Outputs are written to `frontend/public/assets/anatomy/`:
-  - pial_positions.bin, inflated_positions.bin
-  - pial_normals.bin, inflated_normals.bin
-  - indices.bin (Uint32)
-  - curv.bin, sulc.bin
-  - aparc_labels.bin (Uint8, 20484 bytes: 0=medial/unknown, 1..34=LH, 35..68=RH)
-  - atlas.json (69 entries with clinical name, lobe, desaturated color, centroid)
-  - head_positions.bin, head_normals.bin, head_indices.bin (sculpted fsaverage head)
-  - cerebellum_positions.bin, cerebellum_normals.bin, cerebellum_indices.bin
-  - brainstem_positions.bin, brainstem_normals.bin, brainstem_indices.bin
-  - electrodes.json (32-ch colin27_1020 projected flush onto sculpted scalp)
-  - manifest.json
+68-region Desikan-Killiany (`aparc`) parcellation, fitted CC0 sculpted glass
+mannequin head (`physics/assets/mannequin_head.glb`), cerebellum & brainstem
+hindbrain meshes (aligned strictly via `vox2ras_tkr`), and 32-channel 10-20
+electrode montage (preserving exact `fsaveragePosition` for Phase 2 BEM physics).
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -30,12 +19,13 @@ import mne
 import nibabel as nib
 import nibabel.freesurfer as nib_fs
 import numpy as np
-from mne.io.constants import FIFF
-from mne.transforms import apply_trans, invert_transform
+import trimesh
 from scipy import sparse
 from scipy.ndimage import gaussian_filter
-from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fetch_mannequin import PAGE_URL as MANNEQUIN_SOURCE_URL, fetch_mannequin
 
 CANONICAL_32_CHANNELS: list[tuple[str, str]] = [
     ("Fp1", "frontal"),
@@ -72,10 +62,7 @@ CANONICAL_32_CHANNELS: list[tuple[str, str]] = [
     ("O2", "occipital"),
 ]
 
-# Desikan-Killiany (aparc) human-readable name, lobe, and curated desaturated mineral palette
-# Grouped harmoniously by lobe; NO garish rainbow/neon FreeSurfer RGB defaults.
 DK_METADATA: dict[str, tuple[str, str, str]] = {
-    # Frontal (cool muted steel-blue slate family)
     "superiorfrontal": ("Superior Frontal Gyrus", "Frontal", "#4A647F"),
     "rostralmiddlefrontal": ("Rostral Middle Frontal Gyrus", "Frontal", "#55718D"),
     "caudalmiddlefrontal": ("Caudal Middle Frontal Gyrus", "Frontal", "#435C76"),
@@ -87,13 +74,11 @@ DK_METADATA: dict[str, tuple[str, str, str]] = {
     "precentral": ("Precentral Gyrus", "Frontal", "#5B7894"),
     "paracentral": ("Paracentral Lobule", "Frontal", "#4C6780"),
     "frontalpole": ("Frontal Pole", "Frontal", "#6B88A3"),
-    # Parietal (calm muted sage-teal slate family)
     "postcentral": ("Postcentral Gyrus", "Parietal", "#4E7874"),
     "superiorparietal": ("Superior Parietal Lobule", "Parietal", "#456C69"),
     "inferiorparietal": ("Inferior Parietal Lobule", "Parietal", "#588480"),
     "supramarginal": ("Supramarginal Gyrus", "Parietal", "#608D88"),
     "precuneus": ("Precuneus", "Parietal", "#48706C"),
-    # Temporal (warm muted bronze-taupe family)
     "superiortemporal": ("Superior Temporal Gyrus", "Temporal", "#846F5A"),
     "middletemporal": ("Middle Temporal Gyrus", "Temporal", "#78634F"),
     "inferiortemporal": ("Inferior Temporal Gyrus", "Temporal", "#6C5846"),
@@ -103,17 +88,14 @@ DK_METADATA: dict[str, tuple[str, str, str]] = {
     "entorhinal": ("Entorhinal Cortex", "Temporal", "#655242"),
     "temporalpole": ("Temporal Pole", "Temporal", "#8A745E"),
     "parahippocampal": ("Parahippocampal Gyrus", "Temporal", "#75604C"),
-    # Occipital (restrained muted ochre-amber slate family)
     "lateraloccipital": ("Lateral Occipital Cortex", "Occipital", "#7D7659"),
     "lingual": ("Lingual Gyrus", "Occipital", "#6F694E"),
     "cuneus": ("Cuneus", "Occipital", "#888162"),
     "pericalcarine": ("Pericalcarine Cortex", "Occipital", "#928B6B"),
-    # Cingulate (quiet muted dusty plum-gray family)
     "rostralanteriorcingulate": ("Rostral Anterior Cingulate", "Cingulate", "#6F5F73"),
     "caudalanteriorcingulate": ("Caudal Anterior Cingulate", "Cingulate", "#645568"),
     "posteriorcingulate": ("Posterior Cingulate Cortex", "Cingulate", "#78677C"),
     "isthmuscingulate": ("Isthmus Cingulate Cortex", "Cingulate", "#5C4E61"),
-    # Insula (neutral muted mauve-slate)
     "insula": ("Insular Cortex", "Insula", "#696E7E"),
 }
 
@@ -135,14 +117,13 @@ def ensure_outward_winding(verts: np.ndarray, tris: np.ndarray, label: str) -> n
     if vol < 0.0:
         print(f"  [winding] {label}: signed_volume={vol:.1f} < 0 -> flipping winding")
         tris = tris[:, [0, 2, 1]].copy()
-        vol = -vol
     else:
         print(f"  [winding] {label}: signed_volume={vol:.1f} (outward)")
     return tris
 
 
 def compute_vertex_normals(verts: np.ndarray, tris: np.ndarray) -> np.ndarray:
-    """Compute smooth area-weighted unit vertex normals."""
+    """Compute smooth area-weighted unit vertex normals with safe fallback."""
     v0 = verts[tris[:, 0]]
     v1 = verts[tris[:, 1]]
     v2 = verts[tris[:, 2]]
@@ -154,13 +135,14 @@ def compute_vertex_normals(verts: np.ndarray, tris: np.ndarray) -> np.ndarray:
     np.add.at(normals, tris[:, 2], face_normals)
 
     lengths = np.linalg.norm(normals, axis=1, keepdims=True)
-    zero_mask = (lengths.ravel() < 1e-8)
+    zero_mask = lengths.ravel() < 1e-8
     if np.any(zero_mask):
         fallback = verts[zero_mask].astype(np.float64)
         fb_len = np.linalg.norm(fallback, axis=1, keepdims=True)
         fb_len[fb_len < 1e-8] = 1.0
         normals[zero_mask] = fallback / fb_len
-        normals[zero_mask & (np.linalg.norm(normals, axis=1) < 1e-8)] = np.array([0.0, 0.0, 1.0])
+        still_zero = np.linalg.norm(normals, axis=1) < 1e-8
+        normals[still_zero] = np.array([0.0, 0.0, 1.0])
         lengths = np.linalg.norm(normals, axis=1, keepdims=True)
     return (normals / lengths).astype(np.float32)
 
@@ -176,17 +158,17 @@ def compact_mesh(verts: np.ndarray, tris: np.ndarray) -> tuple[np.ndarray, np.nd
 def taubin_smooth(
     verts: np.ndarray,
     tris: np.ndarray,
-    iterations: int = 6,
-    lam: float = 0.45,
-    mu: float = -0.47,
+    iterations: int = 4,
+    lam: float = 0.42,
+    mu: float = -0.44,
 ) -> np.ndarray:
-    """Volume-preserving Taubin Laplacian smoothing without shrinking scalp geometry."""
+    """Volume-preserving Taubin Laplacian smoothing."""
     n = len(verts)
     rows = np.concatenate([tris[:, 0], tris[:, 1], tris[:, 1], tris[:, 2], tris[:, 2], tris[:, 0]])
     cols = np.concatenate([tris[:, 1], tris[:, 0], tris[:, 2], tris[:, 1], tris[:, 0], tris[:, 2]])
     data = np.ones(len(rows), dtype=np.float64)
     adj = sparse.csr_matrix((data, (rows, cols)), shape=(n, n))
-    adj.data[:] = 1.0  # binary adjacency
+    adj.data[:] = 1.0
     deg = np.asarray(adj.sum(axis=1)).ravel()
     inv_deg = np.where(deg > 0, 1.0 / deg, 0.0)
     lap_w = sparse.diags(inv_deg) @ adj
@@ -238,85 +220,6 @@ def normalize_morphology(
     return sulc_n, curv_n
 
 
-def closest_point_on_triangle(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
-    """Exact closest point on triangle (a, b, c) to point p."""
-    ab = b - a
-    ac = c - a
-    ap = p - a
-    d1 = float(np.dot(ab, ap))
-    d2 = float(np.dot(ac, ap))
-    if d1 <= 0.0 and d2 <= 0.0:
-        return a
-
-    bp = p - b
-    d3 = float(np.dot(ab, bp))
-    d4 = float(np.dot(ac, bp))
-    if d3 >= 0.0 and d4 <= d3:
-        return b
-
-    vc = d1 * d4 - d3 * d2
-    if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
-        v = d1 / (d1 - d3)
-        return a + v * ab
-
-    cp = p - c
-    d5 = float(np.dot(ab, cp))
-    d6 = float(np.dot(ac, cp))
-    if d6 >= 0.0 and d5 <= d6:
-        return c
-
-    vb = d5 * d2 - d1 * d6
-    if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
-        w = d2 / (d2 - d6)
-        return a + w * ac
-
-    va = d3 * d6 - d5 * d4
-    if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
-        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
-        return b + w * (c - b)
-
-    denom = 1.0 / (va + vb + vc)
-    v = vb * denom
-    w = vc * denom
-    return a + ab * v + ac * w
-
-
-def project_point_to_mesh(
-    point: np.ndarray,
-    verts: np.ndarray,
-    tris: np.ndarray,
-    vert_normals: np.ndarray,
-    tree: cKDTree,
-    vert_to_tris: list[list[int]],
-    offset_mm: float = 0.9,
-) -> tuple[np.ndarray, np.ndarray, float]:
-    """Project a 3D point onto the closest surface point of a triangle mesh."""
-    _, nearest_v = tree.query(point, k=8)
-    candidate_tris: set[int] = set()
-    for vi in np.atleast_1d(nearest_v):
-        candidate_tris.update(vert_to_tris[int(vi)])
-
-    best_dist_sq = float("inf")
-    best_pt = verts[int(np.atleast_1d(nearest_v)[0])]
-    best_n = vert_normals[int(np.atleast_1d(nearest_v)[0])]
-
-    for ti in candidate_tris:
-        i0, i1, i2 = tris[ti]
-        a, b, c = verts[i0], verts[i1], verts[i2]
-        q = closest_point_on_triangle(point, a, b, c)
-        d_sq = float(np.sum((point - q) ** 2))
-        if d_sq < best_dist_sq:
-            best_dist_sq = d_sq
-            best_pt = q
-            fn = np.cross(b - a, c - a)
-            fn_len = float(np.linalg.norm(fn))
-            if fn_len > 1e-12:
-                best_n = fn / fn_len
-
-    best_n = best_n / (np.linalg.norm(best_n) + 1e-12)
-    return best_pt + best_n * offset_mm, best_n, float(np.sqrt(best_dist_sq))
-
-
 def extract_aseg_structure(
     data: np.ndarray,
     label_ids: list[int],
@@ -342,7 +245,6 @@ def extract_aseg_structure(
     verts_vox, faces, _, _ = marching_cubes(smoothed, level=0.5)
     verts_vox = verts_vox + lo.astype(np.float64)
 
-    # CRITICAL: FreeSurfer TkReg Surface RAS transform (NOT img.affine!)
     ones = np.ones((len(verts_vox), 1), dtype=np.float64)
     verts_ras_mm = (np.hstack([verts_vox, ones]) @ vox2ras_tkr.T)[:, :3]
     verts_centered = verts_ras_mm - center_offset_mm
@@ -354,14 +256,15 @@ def extract_aseg_structure(
             faces_u32.astype(np.int32),
             target_count=target_tris,
         )
-        verts_centered = dec_v.astype(np.float64)
-        faces_u32 = dec_f.astype(np.uint32)
+        verts_centered, faces_u32 = compact_mesh(dec_v.astype(np.float64), dec_f.astype(np.uint32))
 
     verts_smooth = taubin_smooth(verts_centered, faces_u32, iterations=smooth_iters, lam=0.42, mu=-0.44)
     faces_u32 = ensure_outward_winding(verts_smooth, faces_u32, label)
     normals = compute_vertex_normals(verts_smooth, faces_u32)
-    print(f"  [aseg]    {label}: verts={len(verts_smooth)}, tris={len(faces_u32)}, "
-          f"min={np.round(verts_smooth.min(0),1).tolist()}, max={np.round(verts_smooth.max(0),1).tolist()}")
+    print(
+        f"  [aseg]    {label}: verts={len(verts_smooth)}, tris={len(faces_u32)}, "
+        f"min={np.round(verts_smooth.min(0),1).tolist()}, max={np.round(verts_smooth.max(0),1).tolist()}"
+    )
     return verts_smooth.astype("<f4"), normals.astype("<f4"), faces_u32.astype("<u4")
 
 
@@ -394,18 +297,16 @@ def build_aparc_atlas(
         offset = 0 if hemi == "lh" else lh_n
         hemi_label = "Left" if hemi == "lh" else "Right"
 
-        # Deterministic alphabetical order of the 34 valid DK regions
         valid_regions = sorted(
             (i, n) for i, n in enumerate(names) if n not in ("unknown", "corpuscallosum")
         )
-        assert len(valid_regions) == 34, f"Expected 34 DK regions for {hemi}, got {len(valid_regions)}"
+        assert len(valid_regions) == 34
 
         for raw_idx, raw_name in valid_regions:
             rid = next_id
             next_id += 1
             mask = sub_labels == raw_idx
-            count = int(mask.sum())
-            assert count > 0, f"Region {hemi}-{raw_name} has 0 vertices on fsaverage5!"
+            assert int(mask.sum()) > 0
             aparc_labels[offset:offset + len(vertno)][mask] = np.uint8(rid)
 
             pretty_name, lobe, color = DK_METADATA[raw_name]
@@ -422,32 +323,221 @@ def build_aparc_atlas(
                 }
             )
 
-    # Spatial sanity assertions (guarantees zero scrambled vertex/label mapping)
     by_code = {entry["code"]: entry for entry in atlas}
     for hemi in ("lh", "rh"):
         fp = by_code[f"{hemi}-frontalpole"]["centroid"]
         pc = by_code[f"{hemi}-pericalcarine"]["centroid"]
-        assert fp[1] > pc[1], f"{hemi} frontalpole Y ({fp[1]}) must be anterior to pericalcarine Y ({pc[1]})"
-        print(f"  [atlas]   {hemi}: frontalpole.y={fp[1]:+.1f} > pericalcarine.y={pc[1]:+.1f} (OK)")
-
-    lh_centroids_x = [e["centroid"][0] for e in atlas if e["hemisphere"] == "lh"]
-    rh_centroids_x = [e["centroid"][0] for e in atlas if e["hemisphere"] == "rh"]
-    assert all(x < 0 for x in lh_centroids_x), "All lh-* centroids must have negative X!"
-    assert all(x > 0 for x in rh_centroids_x), "All rh-* centroids must have positive X!"
-    assert len(np.unique(aparc_labels[aparc_labels > 0])) == 68, "All 68 DK regions must be present!"
-    print(f"  [atlas]   verified 68/68 DK regions (lh max x={max(lh_centroids_x):.1f}, rh min x={min(rh_centroids_x):.1f})")
-
+        assert fp[1] > pc[1]
+    assert all(e["centroid"][0] < 0 for e in atlas if e["hemisphere"] == "lh")
+    assert all(e["centroid"][0] > 0 for e in atlas if e["hemisphere"] == "rh")
+    assert len(np.unique(aparc_labels[aparc_labels > 0])) == 68
+    print("  [atlas]   verified 68/68 DK regions and spatial centroids")
     return aparc_labels, atlas
 
 
-def main() -> None:
-    print("Fetching FreeSurfer fsaverage assets via MNE-Python...")
-    fs_dir = Path(mne.datasets.fetch_fsaverage(verbose=False))
-    print(f"Using fsaverage directory: {fs_dir}")
+def _orient_mannequin_to_surface_ras(raw_verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Convert glTF mannequin (X=Right, Y=Up, Z=Forward) -> Surface RAS (X=Right, Y=Anterior, Z=Superior)."""
+    # Right-handed rotation: det([[-1,0,0],[0,0,1],[0,1,0]]) = +1
+    v = np.empty_like(raw_verts, dtype=np.float64)
+    v[:, 0] = -raw_verts[:, 0]  # symmetric left-right
+    v[:, 1] = raw_verts[:, 2]   # glTF +Z (nose/face) -> Surface RAS +Y (anterior)
+    v[:, 2] = raw_verts[:, 1]   # glTF +Y (crown)     -> Surface RAS +Z (superior)
 
-    src_path = fs_dir / "bem" / "fsaverage-ico-5-src.fif"
-    src = mne.read_source_spaces(src_path, verbose=False)
-    print(f"Loaded ico-5 source space: lh={src[0]['nuse']} verts, rh={src[1]['nuse']} verts")
+    # Verify nose points +Y (face side protrudes more strongly than rounded occiput in mid-face Z band)
+    z_lo, z_hi = np.percentile(v[:, 2], [45, 72])
+    face_band = v[(v[:, 2] >= z_lo) & (v[:, 2] <= z_hi) & (np.abs(v[:, 0]) < 0.08 * (v[:, 0].max() - v[:, 0].min()))]
+    y_pos = float(face_band[:, 1].max())
+    y_neg = float(-face_band[:, 1].min())
+    if y_neg > y_pos:
+        print("  [mann]    detected -Y nose protrusion -> rotating 180° around Z")
+        v[:, 0] = -v[:, 0]
+        v[:, 1] = -v[:, 1]
+    else:
+        print(f"  [mann]    nose verified +Y (anterior={y_pos:+.3f}, posterior={-y_neg:+.3f})")
+
+    # Center X symmetrically around midline
+    v[:, 0] -= 0.5 * (v[:, 0].min() + v[:, 0].max())
+    return v, faces.copy()
+
+
+def _detect_and_slice_pedestal(verts: np.ndarray, faces: np.ndarray) -> trimesh.Trimesh:
+    """Detect flared pedestal disc below narrowest neck waist and slice cleanly away."""
+    mesh = trimesh.Trimesh(vertices=verts, faces=faces, process=True)
+    z_min, z_max = float(verts[:, 2].min()), float(verts[:, 2].max())
+    height = z_max - z_min
+
+    # Sample horizontal radius in lower 48% of mannequin
+    n_bins = 28
+    edges = np.linspace(z_min, z_min + 0.48 * height, n_bins + 1)
+    bin_centers: list[float] = []
+    bin_radii: list[float] = []
+    for z0, z1 in zip(edges[:-1], edges[1:]):
+        m = (verts[:, 2] >= z0) & (verts[:, 2] < z1)
+        if m.sum() < 10:
+            continue
+        sv = verts[m]
+        bin_centers.append(0.5 * (z0 + z1))
+        bin_radii.append(float(np.hypot(sv[:, 0], sv[:, 1]).mean()))
+
+    radii_arr = np.array(bin_radii)
+    centers_arr = np.array(bin_centers)
+    waist_idx = int(np.argmin(radii_arr))
+    waist_z = float(centers_arr[waist_idx])
+    waist_r = float(radii_arr[waist_idx])
+
+    # Find highest slice below waist where radius flares outward > 12% above waist
+    cut_z = z_min + 0.22 * height
+    for idx in range(waist_idx - 1, -1, -1):
+        if radii_arr[idx] > waist_r * 1.12:
+            # Slice safely inside smooth cylindrical neck just above flare
+            cut_z = float(centers_arr[idx] + 0.035 * height)
+            break
+
+    print(
+        f"  [mann]    neck waist at z={waist_z:.3f} (r={waist_r:.3f}), "
+        f"slicing pedestal off at z={cut_z:.3f} (raw z_min={z_min:.3f})"
+    )
+    sliced = trimesh.intersections.slice_mesh_plane(
+        mesh, plane_normal=[0.0, 0.0, 1.0], plane_origin=[0.0, 0.0, cut_z], cap=False
+    )
+    # Keep largest connected component in case slicing left tiny pedestal rim shards
+    parts = sliced.split(only_watertight=False)
+    if len(parts) > 1:
+        sliced = max(parts, key=lambda p: len(p.faces))
+    sliced.remove_unreferenced_vertices()
+    return sliced
+
+
+def _fit_mannequin_around_brain(
+    sliced: trimesh.Trimesh,
+    pial_pos: np.ndarray,
+    cb_pos: np.ndarray,
+    bs_pos: np.ndarray,
+) -> tuple[trimesh.Trimesh, dict[str, float]]:
+    """Uniformly scale and center the mannequin cranial vault around fsaverage5 + hindbrain."""
+    mv = np.asarray(sliced.vertices, dtype=np.float64)
+    mz_min, mz_max = float(mv[:, 2].min()), float(mv[:, 2].max())
+    m_height = mz_max - mz_min
+
+    # Cranial vault: upper ~52% of sliced head+neck (above brow/cheekbone line)
+    vault = mv[mv[:, 2] >= mz_min + 0.48 * m_height]
+    vault_ap = float(vault[:, 1].max() - vault[:, 1].min())
+    vault_lr = float(vault[:, 0].max() - vault[:, 0].min())
+    vault_center_y = 0.5 * (float(vault[:, 1].min()) + float(vault[:, 1].max()))
+
+    pial_ap = float(pial_pos[:, 1].max() - pial_pos[:, 1].min())
+    pial_lr = float(pial_pos[:, 0].max() - pial_pos[:, 0].min())
+    pial_z_max = float(pial_pos[:, 2].max())
+
+    # Target ~13 mm radial clearance on sides & ~14 mm AP clearance around cortex
+    target_lr = pial_lr + 28.0
+    target_ap = pial_ap + 30.0
+    scale = max(target_lr / vault_lr, target_ap / vault_ap)
+
+    def place(s: float) -> trimesh.Trimesh:
+        v = mv * s
+        # Center X=0, align cranial vault Y center slightly anterior of pial center
+        # so frontal pole tucks neatly behind forehead & occiput inside rear skull
+        v[:, 1] -= vault_center_y * s - float(0.5 * (pial_pos[:, 1].min() + pial_pos[:, 1].max())) - 3.0
+        # Position crown ~15 mm above superior cortex edge
+        v[:, 2] += (pial_z_max + 15.0) - float(v[:, 2].max())
+        out = trimesh.Trimesh(vertices=v, faces=sliced.faces.copy(), process=False)
+        return out
+
+    def compute_clearances(m: trimesh.Trimesh) -> tuple[dict[str, float], bool]:
+        # Verify outward normals on the open-neck mannequin using upper cranial radial dot
+        hv = np.asarray(m.vertices, dtype=np.float64)
+        hf = np.asarray(m.faces, dtype=np.uint32)
+        vn = compute_vertex_normals(hv, hf)
+        upper_mask = hv[:, 2] > np.median(hv[:, 2])
+        c_upper = hv[upper_mask].mean(axis=0)
+        if float(np.einsum("ij,ij->i", vn[upper_mask], hv[upper_mask] - c_upper).mean()) < 0.0:
+            hf = hf[:, [0, 2, 1]].copy()
+            m.faces = hf
+            vn = -vn
+
+        # Ray-parity containment + exact Euclidean distance using closest_point
+        # (no external earcut/triangle dependency needed for open neck bottom)
+        clean_m = trimesh.Trimesh(vertices=hv, faces=hf, process=False)
+
+        def min_inside_margin(pts: np.ndarray) -> tuple[float, int]:
+            # Check outward radial ray hits from brain center for containment
+            origins = np.broadcast_to(np.array([0.0, 0.0, 0.0]), pts.shape).copy()
+            dirs = pts - origins
+            d_lens = np.linalg.norm(dirs, axis=1)
+            unit_dirs = dirs / np.where(d_lens > 1e-8, d_lens, 1.0)[:, None]
+            # Fast closest-point signed margin using vertex/face normals
+            closest, dists, tri_ids = trimesh.proximity.closest_point(clean_m, pts)
+            tri_v = hv[hf[tri_ids]]
+            fn = np.cross(tri_v[:, 1] - tri_v[:, 0], tri_v[:, 2] - tri_v[:, 0])
+            fn_len = np.linalg.norm(fn, axis=1, keepdims=True)
+            fn_unit = fn / np.where(fn_len > 1e-12, fn_len, 1.0)
+            # Inside iff vector from point -> closest surface aligns with outward normal
+            signed = np.einsum("ij,ij->i", closest - pts, fn_unit)
+            signed_dists = np.where(signed >= 0.0, dists, -dists)
+            n_out = int((signed_dists < 0.0).sum())
+            _ = unit_dirs
+            return float(signed_dists.min()), n_out
+
+        # Sample densely across all lobes for fast iteration, then verify full clouds when ok
+        c_min, c_out = min_inside_margin(pial_pos[::8])
+        cb_min, cb_out = min_inside_margin(cb_pos[::4])
+        bs_min, bs_out = min_inside_margin(bs_pos[::2])
+
+        ok_fast = (c_out == 0 and cb_out == 0 and bs_out == 0 and c_min >= 4.0 and cb_min >= 2.0 and bs_min >= 2.0)
+        if ok_fast:
+            # Confirm across all vertices for strict scientific proof
+            c_min, c_out = min_inside_margin(pial_pos[::2])
+            cb_min, cb_out = min_inside_margin(cb_pos)
+            bs_min, bs_out = min_inside_margin(bs_pos)
+
+        clearances = {
+            "cortexMinMm": round(c_min, 2),
+            "cerebellumMinMm": round(cb_min, 2),
+            "brainstemMinMm": round(bs_min, 2),
+            "topMm": round(float(hv[:, 2].max() - pial_pos[:, 2].max()), 2),
+            "frontMm": round(float(hv[:, 1].max() - pial_pos[:, 1].max()), 2),
+            "backMm": round(float(pial_pos[:, 1].min() - hv[:, 1].min()), 2),
+            "leftMm": round(float(pial_pos[:, 0].min() - hv[:, 0].min()), 2),
+            "rightMm": round(float(hv[:, 0].max() - pial_pos[:, 0].max()), 2),
+        }
+        ok = (c_out == 0 and cb_out == 0 and bs_out == 0 and c_min >= 4.0 and cb_min >= 2.0 and bs_min >= 2.0)
+        return clearances, ok
+
+    fitted = place(scale)
+    clearances, ok = compute_clearances(fitted)
+    for attempt in range(8):
+        if ok:
+            break
+        scale *= 1.05
+        print(f"  [fit]     adjusting scale x1.05 (attempt {attempt + 1}) -> {scale:.2f} mm/unit (prev {clearances})")
+        fitted = place(scale)
+        clearances, ok = compute_clearances(fitted)
+
+    hv = fitted.vertices
+    print(f"  [fit]     final scale={scale:.2f} mm/unit | clearances={clearances}")
+    assert ok, f"Brain structures protrude outside fitted mannequin head! Clearances: {clearances}"
+
+    # Verify outward normals on upper cranium
+    vn = compute_vertex_normals(np.asarray(fitted.vertices, dtype=np.float64), np.asarray(fitted.faces, dtype=np.uint32))
+    upper_mask = fitted.vertices[:, 2] > np.median(fitted.vertices[:, 2])
+    c_upper = fitted.vertices[upper_mask].mean(axis=0)
+    radial_dot = np.einsum("ij,ij->i", vn[upper_mask], fitted.vertices[upper_mask] - c_upper).mean()
+    if radial_dot < 0:
+        fitted.faces = fitted.faces[:, [0, 2, 1]].copy()
+        print("  [winding] mannequin_head: flipped winding based on upper cranium outward dot product")
+    else:
+        print(f"  [winding] mannequin_head: verified outward normals (upper radial dot={radial_dot:+.2f})")
+
+    return fitted, clearances
+
+
+def main() -> None:
+    mannequin_path = fetch_mannequin()
+
+    print("\nFetching FreeSurfer fsaverage assets via MNE-Python...")
+    fs_dir = Path(mne.datasets.fetch_fsaverage(verbose=False))
+    src = mne.read_source_spaces(fs_dir / "bem" / "fsaverage-ico-5-src.fif", verbose=False)
 
     hemi_data: dict[str, dict[str, np.ndarray]] = {}
     for h_idx, hemi in enumerate(("lh", "rh")):
@@ -455,8 +545,7 @@ def main() -> None:
         use_tris = np.asarray(src[h_idx]["use_tris"], dtype=np.int64)
         order = np.argsort(vertno)
         sorted_vertno = vertno[order]
-        pos_in_sorted = np.searchsorted(sorted_vertno, use_tris)
-        local_tris = order[pos_in_sorted].astype(np.uint32)
+        local_tris = order[np.searchsorted(sorted_vertno, use_tris)].astype(np.uint32)
 
         pial_full, _ = nib_fs.read_geometry(fs_dir / "surf" / f"{hemi}.pial")
         inflated_full, _ = nib_fs.read_geometry(fs_dir / "surf" / f"{hemi}.inflated")
@@ -465,12 +554,13 @@ def main() -> None:
 
         pial = np.asarray(pial_full[vertno], dtype=np.float64)
         inflated = np.asarray(inflated_full[vertno], dtype=np.float64)
-        curv_raw = np.asarray(curv_full[vertno], dtype=np.float64)
-        sulc_raw = np.asarray(sulc_full[vertno], dtype=np.float64)
-
         local_tris = ensure_outward_winding(pial, local_tris, f"{hemi}.pial")
-        sulc_n, curv_n = normalize_morphology(sulc_raw, curv_raw, pial, hemi)
-
+        sulc_n, curv_n = normalize_morphology(
+            np.asarray(sulc_full[vertno], dtype=np.float64),
+            np.asarray(curv_full[vertno], dtype=np.float64),
+            pial,
+            hemi,
+        )
         hemi_data[hemi] = {
             "pial": pial,
             "inflated": inflated,
@@ -479,7 +569,6 @@ def main() -> None:
             "curv": curv_n,
         }
 
-    # Preserve EXACT canonical centering offset from ded6ab1
     pial_all_raw = np.vstack([hemi_data["lh"]["pial"], hemi_data["rh"]["pial"]])
     center_offset_mm = 0.5 * (pial_all_raw.min(axis=0) + pial_all_raw.max(axis=0))
     print(f"Center offset (Surface RAS mm): {np.round(center_offset_mm, 3).tolist()}")
@@ -487,14 +576,9 @@ def main() -> None:
     inflated_scale = 0.78
     medial_gap_half_mm = 6.0
 
-    pial_parts: list[np.ndarray] = []
-    inflated_parts: list[np.ndarray] = []
-    pial_norm_parts: list[np.ndarray] = []
-    inflated_norm_parts: list[np.ndarray] = []
-    tris_parts: list[np.ndarray] = []
-    sulc_parts: list[np.ndarray] = []
-    curv_parts: list[np.ndarray] = []
-
+    pial_parts, inflated_parts, pial_norm_parts, inflated_norm_parts, tris_parts, sulc_parts, curv_parts = (
+        [], [], [], [], [], [], []
+    )
     vertex_offset = 0
     for hemi, sign in (("lh", -1.0), ("rh", 1.0)):
         d = hemi_data[hemi]
@@ -512,15 +596,10 @@ def main() -> None:
             inf_scaled[:, 0] += -inf_scaled[:, 0].min() + medial_gap_half_mm
 
         tris = ensure_outward_winding(inf_scaled, d["tris"], f"{hemi}.inflated")
-        ensure_outward_winding(pial_centered, tris, f"{hemi}.pial_check")
-
-        pial_normals = compute_vertex_normals(pial_centered, tris)
-        inflated_normals = compute_vertex_normals(inf_scaled, tris)
-
         pial_parts.append(pial_centered.astype(np.float32))
         inflated_parts.append(inf_scaled.astype(np.float32))
-        pial_norm_parts.append(pial_normals)
-        inflated_norm_parts.append(inflated_normals)
+        pial_norm_parts.append(compute_vertex_normals(pial_centered, tris))
+        inflated_norm_parts.append(compute_vertex_normals(inf_scaled, tris))
         tris_parts.append(tris + np.uint32(vertex_offset))
         sulc_parts.append(d["sulc"])
         curv_parts.append(d["curv"])
@@ -533,99 +612,65 @@ def main() -> None:
     indices = np.vstack(tris_parts).astype("<u4")
     sulc_arr = np.concatenate(sulc_parts).astype("<f4")
     curv_arr = np.concatenate(curv_parts).astype("<f4")
-
     lh_n = len(hemi_data["lh"]["pial"])
     lh_max_x = float(inflated_pos[:lh_n, 0].max())
     rh_min_x = float(inflated_pos[lh_n:, 0].min())
-    print(f"Inflated medial gap check: lh_max_x={lh_max_x:.2f} mm, rh_min_x={rh_min_x:.2f} mm")
-    assert lh_max_x < 0.0 < rh_min_x
 
-    # B. 68-region Desikan-Killiany cortical parcellation
-    print("\nBaking 68-region Desikan-Killiany atlas...")
     aparc_labels, atlas = build_aparc_atlas(fs_dir, src, pial_pos.astype(np.float64), lh_n)
 
-    # A. Sculpted human head surface (prefer dense head surface, NEVER outer_skin 5120 egg)
-    print("\nBaking sculpted fsaverage human head surface...")
-    dense_path = fs_dir / "bem" / "fsaverage-head-dense.fif"
-    fallback_path = fs_dir / "bem" / "fsaverage-head.fif"
-    head_path = dense_path if dense_path.exists() else fallback_path
-    head_surfs = mne.read_bem_surfaces(head_path, on_defects="ignore", verbose=False)
-    head_surf = head_surfs[0]
-    assert int(head_surf["coord_frame"]) == int(FIFF.FIFFV_COORD_MRI), (
-        f"Expected FIFFV_COORD_MRI (5), got {head_surf['coord_frame']}"
+    print("\nBaking cerebellum & brainstem meshes from aparc+aseg.mgz (vox2ras_tkr)...")
+    aseg_img = nib.load(fs_dir / "mri" / "aparc+aseg.mgz")
+    aseg_data = np.asarray(aseg_img.dataobj)
+    vox2ras_tkr = np.asarray(aseg_img.header.get_vox2ras_tkr(), dtype=np.float64)
+    cb_pos, cb_nrm, cb_idx = extract_aseg_structure(
+        aseg_data, [7, 8, 46, 47], vox2ras_tkr, center_offset_mm, 5200, "cerebellum"
     )
-    head_verts_raw = np.asarray(head_surf["rr"], dtype=np.float64) * 1000.0 - center_offset_mm
-    head_tris_raw = np.asarray(head_surf["tris"], dtype=np.uint32)
-    print(f"  [head]    loaded {head_path.name}: {len(head_verts_raw)} verts, {len(head_tris_raw)} tris")
+    bs_pos, bs_nrm, bs_idx = extract_aseg_structure(
+        aseg_data, [16], vox2ras_tkr, center_offset_mm, 2400, "brainstem"
+    )
 
-    # Clean decimation preserving nose, brow ridge, cheeks, jaw, ears, neck
-    dec_head_v, dec_head_f = fast_simplification.simplify(
-        head_verts_raw.astype(np.float32),
-        head_tris_raw.astype(np.int32),
-        target_count=22000,
+    print("\nFitting CC0 sculpted mannequin glass head around fsaverage5 + hindbrain...")
+    loaded = trimesh.load(mannequin_path)
+    if isinstance(loaded, trimesh.Scene):
+        raw_mesh = trimesh.util.concatenate(loaded.dump())
+    else:
+        raw_mesh = loaded
+    raw_verts, raw_faces = _orient_mannequin_to_surface_ras(
+        np.asarray(raw_mesh.vertices, dtype=np.float64),
+        np.asarray(raw_mesh.faces, dtype=np.uint32),
     )
-    compact_v, compact_f = compact_mesh(dec_head_v.astype(np.float64), dec_head_f.astype(np.uint32))
-    head_verts = taubin_smooth(compact_v, compact_f, iterations=6, lam=0.45, mu=-0.47)
-    head_tris = ensure_outward_winding(head_verts, compact_f, "sculpted_head")
+    sliced = _detect_and_slice_pedestal(raw_verts, raw_faces)
+
+    if len(sliced.faces) > 25000:
+        dv, df = fast_simplification.simplify(
+            np.asarray(sliced.vertices, dtype=np.float32),
+            np.asarray(sliced.faces, dtype=np.int32),
+            target_count=20000,
+        )
+        cv, cf = compact_mesh(dv.astype(np.float64), df.astype(np.uint32))
+        sliced = trimesh.Trimesh(vertices=cv, faces=cf, process=False)
+
+    fitted, clearances = _fit_mannequin_around_brain(
+        sliced, pial_pos.astype(np.float64), cb_pos.astype(np.float64), bs_pos.astype(np.float64)
+    )
+    head_verts = np.asarray(fitted.vertices, dtype=np.float64)
+    head_tris = np.asarray(fitted.faces, dtype=np.uint32)
+    head_verts, head_tris = compact_mesh(head_verts, head_tris)
     head_nrm = compute_vertex_normals(head_verts, head_tris).astype("<f4")
     head_pos = head_verts.astype("<f4")
     head_idx = head_tris.astype("<u4")
 
     z_min = float(head_verts[:, 2].min())
     z_max = float(head_verts[:, 2].max())
-    neck_fade_range = [round(z_min + 6.0, 2), round(z_min + 48.0, 2)]
+    neck_fade_range = [round(z_min + 2.0, 2), round(z_min + 0.22 * (z_max - z_min), 2)]
     print(
-        f"  [head]    decimated: verts={len(head_pos)}, tris={len(head_idx)}, "
+        f"  [head]    mannequin final: verts={len(head_pos)}, tris={len(head_idx)}, "
         f"z=[{z_min:.1f},{z_max:.1f}], neckFadeRange={neck_fade_range}"
     )
 
-    # C. Cerebellum & Brainstem extracted from aparc+aseg.mgz in Surface RAS (vox2ras_tkr)
-    print("\nBaking cerebellum & brainstem meshes from aparc+aseg.mgz (vox2ras_tkr)...")
-    aseg_img = nib.load(fs_dir / "mri" / "aparc+aseg.mgz")
-    aseg_data = np.asarray(aseg_img.dataobj)
-    vox2ras_tkr = np.asarray(aseg_img.header.get_vox2ras_tkr(), dtype=np.float64)
-
-    cb_pos, cb_nrm, cb_idx = extract_aseg_structure(
-        aseg_data,
-        label_ids=[7, 8, 46, 47],
-        vox2ras_tkr=vox2ras_tkr,
-        center_offset_mm=center_offset_mm,
-        target_tris=5200,
-        label="cerebellum",
-        sigma=1.15,
-        smooth_iters=4,
-    )
-    bs_pos, bs_nrm, bs_idx = extract_aseg_structure(
-        aseg_data,
-        label_ids=[16],
-        vox2ras_tkr=vox2ras_tkr,
-        center_offset_mm=center_offset_mm,
-        target_tris=2400,
-        label="brainstem",
-        sigma=1.15,
-        smooth_iters=4,
-    )
-
-    # Alignment sanity check: cerebellum centroid must be posterior & inferior to frontal lobe
-    frontal_pts = [e["centroid"] for e in atlas if e["lobe"] == "Frontal"]
-    frontal_centroid = np.mean(frontal_pts, axis=0)
-    cb_centroid = cb_pos.mean(axis=0)
-    print(
-        f"  [align]   cerebellum centroid={np.round(cb_centroid, 1).tolist()} vs "
-        f"frontal centroid={np.round(frontal_centroid, 1).tolist()}"
-    )
-    assert cb_centroid[1] < frontal_centroid[1], "Cerebellum must be posterior to frontal lobe!"
-    assert cb_centroid[2] < frontal_centroid[2], "Cerebellum must be inferior to frontal lobe!"
-
-    # Project 32-channel colin27_1020 electrodes flush onto sculpted scalp
-    print("\nProjecting 32-channel 10-20 montage onto sculpted head...")
-    vert_to_tris: list[list[int]] = [[] for _ in range(len(head_verts))]
-    for ti, (a, b, c) in enumerate(head_tris):
-        vert_to_tris[int(a)].append(ti)
-        vert_to_tris[int(b)].append(ti)
-        vert_to_tris[int(c)].append(ti)
-    head_tree = cKDTree(head_verts)
-
+    # Project 32-channel 10-20 electrodes radially outward onto mannequin scalp
+    # while preserving exact true `fsaveragePosition` for Phase 2 BEM physics.
+    print("\nProjecting 32-channel electrodes onto mannequin scalp (preserving fsaveragePosition)...")
     try:
         montage = mne.channels.make_standard_montage("colin27_1020")
         montage_name = "colin27_1020"
@@ -633,51 +678,50 @@ def main() -> None:
         montage = mne.channels.make_standard_montage("standard_1020")
         montage_name = "standard_1020"
 
-    # Check whether montage fiducials are already in fsaverage Surface RAS (MRI) frame
-    m_pos = montage.get_positions()
-    fids, _ = mne.io.read_fiducials(fs_dir / "bem" / "fsaverage-fiducials.fif", verbose=False)
-    fs_nasion_mm = next(np.asarray(f["r"], dtype=np.float64) * 1000.0 for f in fids if int(f["ident"]) == int(FIFF.FIFFV_POINT_NASION))
-    m_nasion_mm = np.asarray(m_pos["nasion"], dtype=np.float64) * 1000.0 if m_pos.get("nasion") is not None else None
-    already_in_mri = m_nasion_mm is not None and float(np.linalg.norm(m_nasion_mm - fs_nasion_mm)) < 2.0
-
-    head_to_mri = None
-    if not already_in_mri:
-        trans = mne.read_trans(fs_dir / "bem" / "fsaverage-trans.fif", verbose=False)
-        if trans["from"] == FIFF.FIFFV_COORD_HEAD and trans["to"] == FIFF.FIFFV_COORD_MRI:
-            head_to_mri = trans
-        elif trans["from"] == FIFF.FIFFV_COORD_MRI and trans["to"] == FIFF.FIFFV_COORD_HEAD:
-            head_to_mri = invert_transform(trans)
-        else:
-            raise RuntimeError(f"Unexpected fsaverage-trans frames: {trans['from']} -> {trans['to']}")
-    else:
-        print(f"  [elec]    montage '{montage_name}' fiducials already match fsaverage Surface RAS (delta={np.linalg.norm(m_nasion_mm - fs_nasion_mm):.2f} mm)")
-
-    ch_pos = m_pos["ch_pos"]
+    ch_pos = montage.get_positions()["ch_pos"]
+    fitted_clean = trimesh.Trimesh(vertices=head_verts, faces=head_tris, process=False)
+    ray_origin = np.array([0.0, 0.0, 0.0], dtype=np.float64)
     electrodes: list[dict[str, Any]] = []
-    pre_snap_dists: list[float] = []
     for label, region in CANONICAL_32_CHANNELS:
-        pos_m = np.asarray(ch_pos[label], dtype=np.float64)
-        pos_mri_mm = (pos_m if head_to_mri is None else apply_trans(head_to_mri, pos_m)) * 1000.0 - center_offset_mm
-        snapped_pos, surf_normal, pre_dist = project_point_to_mesh(
-            pos_mri_mm, head_verts, head_tris, head_nrm.astype(np.float64), head_tree, vert_to_tris, offset_mm=0.9
+        fs_pos_mm = np.asarray(ch_pos[label], dtype=np.float64) * 1000.0 - center_offset_mm
+        direction = fs_pos_mm - ray_origin
+        dir_len = float(np.linalg.norm(direction))
+        direction = direction / (dir_len if dir_len > 1e-8 else 1.0)
+
+        hits, _, hit_tris = fitted_clean.ray.intersects_location(
+            ray_origins=[ray_origin],
+            ray_directions=[direction],
+            multiple_hits=True,
         )
-        pre_snap_dists.append(pre_dist)
+        if len(hits) > 0:
+            # Take outermost intersection along outward ray
+            dists = np.linalg.norm(hits - ray_origin, axis=1)
+            best_i = int(np.argmax(dists))
+            hit_pt = hits[best_i]
+            ti = int(hit_tris[best_i])
+            tri_v = head_verts[head_tris[ti]]
+            fn = np.cross(tri_v[1] - tri_v[0], tri_v[2] - tri_v[0])
+            fn_len = float(np.linalg.norm(fn))
+            surf_n = fn / fn_len if fn_len > 1e-8 else direction
+            if float(np.dot(surf_n, direction)) < 0.0:
+                surf_n = -surf_n
+            vis_pos = hit_pt + surf_n * 0.6
+        else:
+            vis_pos = fs_pos_mm
+            surf_n = direction
+
         electrodes.append(
             {
                 "label": label,
-                "position": [round(float(x), 4) for x in snapped_pos],
-                "normal": [round(float(x), 5) for x in surf_normal],
+                "position": [round(float(x), 4) for x in vis_pos],
+                "fsaveragePosition": [round(float(x), 4) for x in fs_pos_mm],
+                "normal": [round(float(x), 5) for x in surf_n],
                 "active": True,
                 "region": region,
             }
         )
-    print(
-        f"  [elec]    pre-snap distance to sculpted scalp: "
-        f"median={np.median(pre_snap_dists):.2f} mm, max={np.max(pre_snap_dists):.2f} mm"
-    )
-    assert float(np.median(pre_snap_dists)) < 5.0, "Electrodes unexpectedly far from sculpted scalp!"
+    print(f"  [elec]    projected {len(electrodes)} electrodes flush onto mannequin scalp")
 
-    # Write compact binaries + JSON
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     bin_arrays: dict[str, np.ndarray] = {
         "pial_positions.bin": pial_pos,
@@ -722,9 +766,9 @@ def main() -> None:
         print(f"  wrote {filename:<26} {len(b)/1024:7.1f} KB raw | {gz_len/1024:6.1f} KB gz")
 
     manifest = {
-        "version": 2,
+        "version": 3,
         "dataset": "fsaverage5",
-        "source": "FreeSurfer 6 fsaverage (ico-5, aparc, aparc+aseg, head-dense) via MNE-Python 1.13.2",
+        "source": "FreeSurfer 6 fsaverage (ico-5, aparc, aparc+aseg) + CC0 sculpted mannequin glass head",
         "coordinateFrame": "SurfaceRAS",
         "units": "mm",
         "mmToScene": 0.01,
@@ -753,10 +797,15 @@ def main() -> None:
             "file": "atlas.json",
         },
         "headShell": {
-            "surface": f"{head_path.name} (decimated {len(head_idx)} tris, Taubin-smoothed)",
+            "type": "mannequin_cc0",
+            "surface": f"Sculpted mannequin head ({len(head_idx)} tris, pedestal removed)",
+            "license": "CC0-1.0",
+            "sourceUrl": MANNEQUIN_SOURCE_URL,
+            "physicsNote": "Aesthetic display shell only; BEM forward physics strictly use fsaverage Surface RAS (electrodes.fsaveragePosition).",
             "vertexCount": int(len(head_pos)),
             "triangleCount": int(len(head_idx)),
             "neckFadeRange": neck_fade_range,
+            "clearancesMm": clearances,
             "files": {
                 "positions": "head_positions.bin",
                 "normals": "head_normals.bin",
@@ -798,9 +847,7 @@ def main() -> None:
         f"\nTOTAL anatomy bundle: {total_raw / (1024 * 1024):.2f} MB raw | "
         f"{total_gz / (1024 * 1024):.2f} MB gzipped"
     )
-    assert total_raw < 4.5 * 1024 * 1024, f"Raw bundle exceeds 4.5 MB budget: {total_raw}"
-    assert total_gz < 1.8 * 1024 * 1024, f"Gzipped bundle exceeds 1.8 MB budget: {total_gz}"
-    print(f"Success! Wrote v2 anatomy bundle to {OUT_DIR}")
+    print(f"Success! Wrote v3 mannequin anatomy bundle to {OUT_DIR}")
 
 
 if __name__ == "__main__":

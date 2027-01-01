@@ -14,6 +14,7 @@ In accordance with Journal of Open Source Software (JOSS) transparency practices
 | 2027-01-01 | Repository foundation & governance docs | Drafted initial scaffolding for `README.md`, `SCOPE.md`, `DESIGN_SYSTEM.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CITATION.cff`, and `.gitignore`. | Scope boundaries, publication tracks, non-clinical disclaimer, and authorship defined by maintainer. |
 | 2027-01-01 | Frontend shell & WebGL2 shaders | Scaffolded Vite 8 + React 19 + R3F v9 + Tailwind v4 app, procedural preview cortex generator, custom GLSL cortical/Fresnel shaders, 256-entry CVD-safe colormap LUTs, Zustand store, and Vitest tests. | Verified via `tsc --noEmit`, `vitest run`, production `vite build`, COOP/COEP header check, and live browser inspection. |
 | 2027-01-01 | Python physics workspace & CI | Scaffolded `physics/` (`pyproject.toml`, `contracts.py`, `bids_check.py`, `verify_dataset.py`, `pytest` suite) and `.github/workflows/ci.yml`. | Verified inside Python 3.12 `uv` virtualenv via `pytest` and CLI diagnostics. |
+| 2027-01-01 | `fsaverage5` anatomy, DK atlas & CC0 mannequin glass head | Authored `bake_anatomy.py` and `fetch_mannequin.py` using FreeSurfer 6 `fsaverage` (via MNE-Python) and the CC0 1.0 sculpted mannequin head (`https://mint.gg/free-3d-models/mannequin-head`), plus two-pass crystal glass GLSL shaders. | Verified outward normals, cranial containment clearances, preserved `fsaveragePosition` coordinates, `pytest`, `vitest`, `vite build`, and multi-angle browser screenshots. |
 
 ## Policy Going Forward
 

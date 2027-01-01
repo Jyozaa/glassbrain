@@ -1,7 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "dataset": "fsaverage5",
-  "source": "FreeSurfer 6 fsaverage (ico-5, aparc, aparc+aseg, head-dense) via MNE-Python 1.13.2",
+  "source": "FreeSurfer 6 fsaverage (ico-5, aparc, aparc+aseg) + CC0 sculpted mannequin glass head",
   "coordinateFrame": "SurfaceRAS",
   "units": "mm",
   "mmToScene": 0.01,
@@ -34,13 +34,27 @@
     "file": "atlas.json"
   },
   "headShell": {
-    "surface": "fsaverage-head-dense.fif (decimated 22000 tris, Taubin-smoothed)",
-    "vertexCount": 10934,
-    "triangleCount": 22000,
+    "type": "mannequin_cc0",
+    "surface": "Sculpted mannequin head (13640 tris, pedestal removed)",
+    "license": "CC0-1.0",
+    "sourceUrl": "https://mint.gg/free-3d-models/mannequin-head",
+    "physicsNote": "Aesthetic display shell only; BEM forward physics strictly use fsaverage Surface RAS (electrodes.fsaveragePosition).",
+    "vertexCount": 6938,
+    "triangleCount": 13640,
     "neckFadeRange": [
-      -135.19,
-      -93.19
+      -227.92,
+      -162.09
     ],
+    "clearancesMm": {
+      "cortexMinMm": 8.28,
+      "cerebellumMinMm": 21.07,
+      "brainstemMinMm": 55.03,
+      "topMm": 15.0,
+      "frontMm": 30.41,
+      "backMm": 24.41,
+      "leftMm": 13.72,
+      "rightMm": 14.28
+    },
     "files": {
       "positions": "head_positions.bin",
       "normals": "head_normals.bin",
@@ -81,18 +95,18 @@
     "curv.bin": 81936,
     "sulc.bin": 81936,
     "aparc_labels.bin": 20484,
-    "head_positions.bin": 131208,
-    "head_normals.bin": 131208,
-    "head_indices.bin": 264000,
+    "head_positions.bin": 83256,
+    "head_normals.bin": 83256,
+    "head_indices.bin": 163680,
     "cerebellum_positions.bin": 31224,
     "cerebellum_normals.bin": 31224,
     "cerebellum_indices.bin": 62400,
     "brainstem_positions.bin": 14424,
     "brainstem_normals.bin": 14424,
     "brainstem_indices.bin": 28800,
-    "electrodes.json": 6744,
+    "electrodes.json": 9248,
     "atlas.json": 16197
   },
-  "totalBytesRaw": 2390961,
-  "totalBytesGzip": 1698624
+  "totalBytesRaw": 2197241,
+  "totalBytesGzip": 1556062
 }

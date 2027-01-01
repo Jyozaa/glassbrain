@@ -61,6 +61,7 @@ export interface HeadShellData extends SubMeshData {
 export interface ElectrodeNode {
   label: string;
   position: [number, number, number];
+  fsaveragePosition?: [number, number, number];
   normal?: [number, number, number];
   active: boolean;
   region: 'frontal' | 'central' | 'temporal' | 'parietal' | 'occipital';
@@ -109,7 +110,12 @@ export interface AnatomyManifest {
   };
   headShell: SubMeshManifestEntry & {
     surface: string;
+    type?: string;
+    license?: string;
+    sourceUrl?: string;
+    physicsNote?: string;
     neckFadeRange: [number, number];
+    clearancesMm?: Record<string, number>;
   };
   hindbrain: {
     cerebellum: SubMeshManifestEntry;

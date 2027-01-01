@@ -87,7 +87,7 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
       const nA = nodeA.normal ? new THREE.Vector3(...nodeA.normal) : start.clone().normalize();
       const nB = nodeB.normal ? new THREE.Vector3(...nodeB.normal) : end.clone().normalize();
       const outDir = nA.add(nB).normalize();
-      const lift = 6.5 + start.distanceTo(end) * 0.16;
+      const lift = 2.8 + start.distanceTo(end) * 0.08;
       mid.addScaledVector(outDir, lift);
 
       const curve = new THREE.CatmullRomCurve3([start, mid, end]);
@@ -199,7 +199,12 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
       <group ref={nodeGroupRef}>
         {electrodes.map((node, index) => (
           <group key={node.label} position={node.position}>
-            <mesh geometry={nodeGeometries.core} material={nodeGeometries.coreMat} raycast={() => null} />
+            <mesh
+              geometry={nodeGeometries.core}
+              material={nodeGeometries.coreMat}
+              renderOrder={1}
+              raycast={() => null}
+            />
             <mesh
               ref={(el) => {
                 pulseRingRefs.current[index] = el;
@@ -207,6 +212,7 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
               geometry={nodeGeometries.ring}
               material={nodeGeometries.ringMat}
               quaternion={nodeOrientations[index]}
+              renderOrder={1}
               raycast={() => null}
             />
           </group>
@@ -215,7 +221,13 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
 
       <group ref={arcGroupRef}>
         {arcAssets.map((asset) => (
-          <mesh key={asset.id} geometry={asset.geometry} material={asset.material} raycast={() => null} />
+          <mesh
+            key={asset.id}
+            geometry={asset.geometry}
+            material={asset.material}
+            renderOrder={1}
+            raycast={() => null}
+          />
         ))}
       </group>
     </group>

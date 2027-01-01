@@ -7,13 +7,14 @@ import { useBrainStore } from '@/store/useBrainStore';
 import type { CameraPreset } from '@/types/brain';
 
 const PRESET_POSITIONS: Record<CameraPreset, THREE.Vector3> = {
-  isometric: new THREE.Vector3(3.15, 1.42, 2.7),
-  axial: new THREE.Vector3(0.0, 4.35, 0.02),
-  sagittal: new THREE.Vector3(4.25, 0.16, 0.0),
-  coronal: new THREE.Vector3(0.0, 0.16, -4.25),
+  // 3/4 front view showcasing nose, brow, brain, hindbrain & smooth neck fade
+  isometric: new THREE.Vector3(3.25, 0.82, -3.25),
+  axial: new THREE.Vector3(0.0, 4.65, 0.02),
+  sagittal: new THREE.Vector3(4.85, -0.15, 0.0),
+  coronal: new THREE.Vector3(0.0, -0.10, -4.85),
 };
 
-const TARGET_ORIGIN = new THREE.Vector3(0, 0.06, 0);
+const TARGET_ORIGIN = new THREE.Vector3(0, -0.34, 0);
 
 interface CameraRigProps {
   reducedMotion: boolean;
@@ -83,8 +84,8 @@ export function CameraRig({ reducedMotion }: CameraRigProps) {
       enableDamping
       dampingFactor={0.06}
       enablePan={false}
-      minDistance={2.2}
-      maxDistance={7.2}
+      minDistance={2.4}
+      maxDistance={8.5}
       onStart={() => {
         isUserDraggingRef.current = true;
         desiredPosRef.current = null;

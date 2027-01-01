@@ -15,7 +15,10 @@ import {
   createCorticalMaterial,
   createHindbrainMaterial,
 } from './corticalShader';
-import { createGlassShellMaterial } from './glassShellShader';
+import {
+  createGlassDepthPrePassMaterial,
+  createGlassShellMaterial,
+} from './glassShellShader';
 import { SignalFlowLayer } from './SignalFlowLayer';
 import { CameraRig } from './CameraRig';
 
@@ -48,6 +51,7 @@ interface BrainRigProps {
 
 function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
   const hindbrainGroupRef = useRef<THREE.Group | null>(null);
+  const glassGroupRef = useRef<THREE.Group | null>(null);
 
   const corticalGeometry = useMemo(() => {
     const c = anatomy.cortex;
@@ -135,6 +139,11 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     return mat;
   }, [colormapTextures, atlasPaletteTexture, anatomy]);
 
+  const glassDepthMaterial = useMemo(
+    () => createGlassDepthPrePassMaterial(anatomy.headShell.neckFadeRange),
+    [anatomy.headShell.neckFadeRange]
+  );
+
   const glassMaterial = useMemo(
     () => createGlassShellMaterial(0.24, anatomy.headShell.neckFadeRange),
     [anatomy.headShell.neckFadeRange]
@@ -149,6 +158,7 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
       cerebellumGeometry?.dispose();
       brainstemGeometry?.dispose();
       corticalMaterial.dispose();
+      glassDepthMaterial.dispose();
       glassMaterial.dispose();
       hindbrainMaterial.dispose();
       atlasPaletteTexture.dispose();
@@ -162,6 +172,7 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     cerebellumGeometry,
     brainstemGeometry,
     corticalMaterial,
+    glassDepthMaterial,
     glassMaterial,
     hindbrainMaterial,
     atlasPaletteTexture,
@@ -228,6 +239,11 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     glassMaterial.uniforms.uOpacity.value = state.glassOpacity;
     glassMaterial.uniforms.uInflation.value = state.inflation;
 
+    // Disable both glass depth pre-pass and crystal pass once inflated past 0.55
+    if (glassGroupRef.current) {
+      glassGroupRef.current.visible = state.inflation < 0.55 && state.glassOpacity > 0.005;
+    }
+
     // Fade hindbrain structures smoothly before inflated cortex reaches them
     const hbOpacity = 1.0 - smoothstep(0.0, 0.35, state.inflation);
     hindbrainMaterial.uniforms.uOpacity.value = hbOpacity;
@@ -240,9 +256,11 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
 
   return (
     <group rotation={RAS_TO_THREE_ROTATION} scale={MM_TO_SCENE}>
+      {/* renderOrder 0: opaque fsaverage5 cortex, cerebellum, brainstem */}
       <mesh
         geometry={corticalGeometry}
         material={corticalMaterial}
+        renderOrder={0}
         onPointerMove={handlePointerMove}
         onPointerOut={handlePointerOut}
         onClick={handleClick}
@@ -253,6 +271,7 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
           <mesh
             geometry={cerebellumGeometry}
             material={hindbrainMaterial}
+            renderOrder={0}
             raycast={() => null}
           />
         )}
@@ -260,18 +279,30 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
           <mesh
             geometry={brainstemGeometry}
             material={hindbrainMaterial}
+            renderOrder={0}
             raycast={() => null}
           />
         )}
       </group>
 
-      <mesh
-        geometry={shellGeometry}
-        material={glassMaterial}
-        renderOrder={2}
-        raycast={() => null}
-      />
+      {/* renderOrder 1: scalp electrodes & signal flow arcs */}
       <SignalFlowLayer electrodes={anatomy.electrodes} reducedMotion={reducedMotion} />
+
+      {/* renderOrder 2 & 3: two-pass crystal glass mannequin (depth pre-pass + Fresnel pass) */}
+      <group ref={glassGroupRef}>
+        <mesh
+          geometry={shellGeometry}
+          material={glassDepthMaterial}
+          renderOrder={2}
+          raycast={() => null}
+        />
+        <mesh
+          geometry={shellGeometry}
+          material={glassMaterial}
+          renderOrder={3}
+          raycast={() => null}
+        />
+      </group>
     </group>
   );
 }
@@ -340,7 +371,7 @@ export function GlassBrainScene({ onAtlasLoaded }: GlassBrainSceneProps) {
         ) : (
           <Canvas
             dpr={[1, 2]}
-            camera={{ position: [3.25, 1.38, 2.85], fov: 36, near: 0.1, far: 50 }}
+            camera={{ position: [3.25, 0.82, -3.25], fov: 36, near: 0.1, far: 50 }}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',

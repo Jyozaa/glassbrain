@@ -81,7 +81,9 @@ describe('anatomyLoader (v2)', () => {
         file: 'atlas.json',
       },
       headShell: {
-        surface: 'fsaverage-head-dense.fif',
+        type: 'mannequin_cc0',
+        license: 'CC0-1.0',
+        surface: 'Sculpted mannequin head',
         vertexCount: hvCount,
         triangleCount: htCount,
         neckFadeRange: [-135, -93],
@@ -148,7 +150,16 @@ describe('anatomyLoader (v2)', () => {
         if (url.endsWith('electrodes.json')) {
           return {
             ok: true,
-            json: async () => [{ label: 'Cz', position: [0, 0, 80], normal: [0, 0, 1], active: true, region: 'central' }],
+            json: async () => [
+              {
+                label: 'Cz',
+                position: [0, 0, 86],
+                fsaveragePosition: [0, 0, 80],
+                normal: [0, 0, 1],
+                active: true,
+                region: 'central',
+              },
+            ],
           };
         }
         if (url.endsWith('atlas.json')) {
@@ -171,6 +182,8 @@ describe('anatomyLoader (v2)', () => {
     expect(loaded.cortex.aparcLabels).toEqual(new Uint8Array([1, 1, 2, 2]));
     expect(loaded.cortex.regionBorder?.[1]).toBe(1);
     expect(loaded.headShell.neckFadeRange).toEqual([-135, -93]);
+    expect(loaded.manifest?.headShell.type).toBe('mannequin_cc0');
+    expect(loaded.electrodes[0].fsaveragePosition).toEqual([0, 0, 80]);
     expect(loaded.cerebellum?.triangleCount).toBe(1);
     expect(loaded.brainstem?.triangleCount).toBe(1);
     expect(loaded.atlasById.get(1)?.name).toBe('Left Precentral Gyrus');
