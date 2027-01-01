@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use GlassBrain in your research or educational work, please cite it using the metadata below."
+title: "GlassBrain: An In-Browser 3D Glass Brain Twin for Real-Time EEG Source Visualization and Biophysical Perturbation"
+type: software
+authors:
+  - family-names: Kirana
+    given-names: Joemugen Hoga
+    email: joemugen.k@gmail.com
+repository-code: "https://github.com/Jyozaa/glassbrain"
+url: "https://github.com/Jyozaa/glassbrain"
+license: MIT
+version: "0.1.0-alpha"
+date-released: "2027-01-01"
+keywords:
+  - neuroimaging
+  - eeg
+  - source-localization
+  - webgl
+  - glsl
+  - freesurfer
+  - mne-python
+  - open-science
+abstract: >
+  GlassBrain is an open-source, browser-native 3D glass brain twin combining
+  anatomical MRI segmentation workflows, real-time EEG cortical source
+  visualization, and interactive biophysical perturbation testing using a
+  coupled dual-engine WebGL2/NiiVue architecture synchronized in FreeSurfer
+  Surface RAS coordinates. Research and educational use only; not a clinical
+  diagnostic device.

@@ -1,0 +1,62 @@
+# Dependencies & build outputs (frontend)
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+frontend/.vite/
+*.tsbuildinfo
+.eslintcache
+coverage/
+frontend/coverage/
+
+# Python environments & caches
+.venv/
+venv/
+physics/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+physics/.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+physics/src/*.egg-info/
+build/
+physics/build/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Large raw neuroimaging data & binary caches (never commit)
+physics/data/raw/
+physics/data/cache/
+*.nii
+*.nii.gz
+*.edf
+*.fif
+*.bdf
+*.eeg
+*.vhdr
+*.vmrk
+*.mgh
+*.mgz
+*.surf
+*.annot
+*.mz3
+!frontend/public/fixtures/*.mz3
+
+# Logs
+*.log
+npm-debug.log*
