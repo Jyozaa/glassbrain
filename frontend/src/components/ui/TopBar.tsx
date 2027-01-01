@@ -61,7 +61,7 @@ export function TopBar() {
         </div>
 
         <span className="hidden items-center rounded border border-white/[0.08] bg-[#12151B]/80 px-1.5 py-0.5 font-mono text-[10px] tracking-[0.02em] text-[#8A94A6] sm:inline-flex">
-          fsaverage5 Anatomy
+          fsaverage5 · 68 Regions
         </span>
       </div>
 

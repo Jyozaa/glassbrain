@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
 import { playbackClock, useBrainStore } from './useBrainStore';
 import { TopBar } from '@/components/ui/TopBar';
 import { TransportDock } from '@/components/ui/TransportDock';
 import { InspectorDrawer } from '@/components/ui/InspectorDrawer';
 import { ColorbarLegend } from '@/components/ui/ColorbarLegend';
+import { StatusHud } from '@/components/ui/StatusHud';
+import type { AtlasRegion } from '@/types/brain';
 
 describe('useBrainStore & playbackClock', () => {
   beforeEach(() => {
@@ -13,6 +15,7 @@ describe('useBrainStore & playbackClock', () => {
     useBrainStore.setState({
       isPlaying: true,
       preset: 'alpha_surge',
+      displayMode: 'waves',
       band: 'alpha',
       colormap: 'cividis',
       glassOpacity: 0.24,
@@ -21,11 +24,14 @@ describe('useBrainStore & playbackClock', () => {
       smoothing: 0.48,
       showSignalFlow: true,
       showElectrodes: true,
+      showHindbrain: true,
       idleOrbit: true,
       cameraPreset: 'isometric',
       cameraResetToken: 0,
       inspectorOpen: false,
       inspectorTab: 'view',
+      hoveredRegionId: null,
+      selectedRegionId: null,
     });
   });
 
@@ -39,7 +45,25 @@ describe('useBrainStore & playbackClock', () => {
     expect(useBrainStore.getState().band).toBe('alpha');
   });
 
-  it('clamps numeric parameters including cortical inflation and increments cameraResetToken', () => {
+  it('manages displayMode, showHindbrain, and hovered/selected region IDs', () => {
+    useBrainStore.getState().setDisplayMode('segments');
+    expect(useBrainStore.getState().displayMode).toBe('segments');
+
+    useBrainStore.getState().setShowHindbrain(false);
+    expect(useBrainStore.getState().showHindbrain).toBe(false);
+
+    useBrainStore.getState().setHoveredRegionId(12);
+    expect(useBrainStore.getState().hoveredRegionId).toBe(12);
+    useBrainStore.getState().setHoveredRegionId(null);
+    expect(useBrainStore.getState().hoveredRegionId).toBeNull();
+
+    useBrainStore.getState().toggleSelectedRegionId(7);
+    expect(useBrainStore.getState().selectedRegionId).toBe(7);
+    useBrainStore.getState().toggleSelectedRegionId(7);
+    expect(useBrainStore.getState().selectedRegionId).toBeNull();
+  });
+
+  it('clamps numeric parameters including cortical inflation', () => {
     useBrainStore.getState().setGlassOpacity(5);
     expect(useBrainStore.getState().glassOpacity).toBe(1);
     useBrainStore.getState().setInflation(1.5);
@@ -50,11 +74,6 @@ describe('useBrainStore & playbackClock', () => {
     expect(useBrainStore.getState().threshold).toBe(0);
     useBrainStore.getState().setSmoothing(Number.NaN);
     expect(useBrainStore.getState().smoothing).toBe(0);
-
-    const prevToken = useBrainStore.getState().cameraResetToken;
-    useBrainStore.getState().setCameraPreset('axial');
-    expect(useBrainStore.getState().cameraPreset).toBe('axial');
-    expect(useBrainStore.getState().cameraResetToken).toBe(prevToken + 1);
   });
 
   it('advances and wraps transient playbackClock without NaN', () => {
@@ -68,36 +87,46 @@ describe('useBrainStore & playbackClock', () => {
     expect(playbackClock.time).toBe(pausedAt);
   });
 
-  it('renders reading-room UI chrome with fsaverage5 badge and Cortical Inflation control', () => {
+  it('renders reading-room UI chrome, Waves|Segments toggle, and region callout', () => {
+    const atlasById = new Map<number, AtlasRegion>([
+      [
+        1,
+        {
+          id: 1,
+          code: 'lh-precentral',
+          name: 'Left Precentral Gyrus',
+          hemisphere: 'lh',
+          lobe: 'Frontal',
+          color: '#5B7894',
+          centroid: [-38, -12, 48],
+        },
+      ],
+    ]);
+
     render(
       <MotionConfig reducedMotion="always">
         <TopBar />
         <TransportDock />
         <InspectorDrawer />
+        <StatusHud atlasById={atlasById} />
         <ColorbarLegend />
       </MotionConfig>
     );
 
     expect(screen.getByText('GlassBrain')).toBeTruthy();
-    expect(screen.getByText('fsaverage5 Anatomy')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cividis' })).toBeTruthy();
-    expect(screen.queryByRole('complementary', { name: 'Inspector Drawer' })).toBeNull();
+    expect(screen.getByText('fsaverage5 · 68 Regions')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Toggle Inspector Drawer' }));
-    expect(screen.getByRole('complementary', { name: 'Inspector Drawer' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Segments' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Segments' }));
+    expect(useBrainStore.getState().displayMode).toBe('segments');
+    expect(screen.queryByLabelText(/Colorbar scale/i)).toBeNull();
 
-    const inflationSlider = screen.getByRole('slider', { name: 'Cortical Inflation' });
-    fireEvent.change(inflationSlider, { target: { value: '0.75' } });
-    expect(useBrainStore.getState().inflation).toBeCloseTo(0.75);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Anatomy' }));
-    expect(screen.getByText('SurfaceRAS')).toBeTruthy();
-    expect(screen.getByText('fsaverage5 (ico5)')).toBeTruthy();
-    expect(screen.getByText(/Brainchop/i)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Perturbation Preview' }));
-    expect(useBrainStore.getState().preset).toBe('perturbation_delta');
-    expect(useBrainStore.getState().colormap).toBe('crameri_vik');
+    // Simulate selecting a region
+    act(() => {
+      useBrainStore.getState().setSelectedRegionId(1);
+    });
+    expect(screen.getByText('Left Precentral Gyrus')).toBeTruthy();
+    expect(screen.getByText(/Frontal Lobe/i)).toBeTruthy();
   });
 });

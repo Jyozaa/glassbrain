@@ -5,10 +5,13 @@ import { useBrainStore } from '@/store/useBrainStore';
 export function ColorbarLegend() {
   const colormap = useBrainStore((s) => s.colormap);
   const preset = useBrainStore((s) => s.preset);
+  const displayMode = useBrainStore((s) => s.displayMode);
 
   const meta = COLORMAP_META[colormap];
   const gradient = useMemo(() => buildCssGradient(colormap, 18), [colormap]);
   const isDiverging = meta.kind === 'diverging' || preset === 'perturbation_delta';
+
+  if (displayMode === 'segments') return null;
 
   return (
     <div

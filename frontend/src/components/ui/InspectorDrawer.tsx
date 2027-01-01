@@ -98,6 +98,8 @@ export function InspectorDrawer() {
 
   const glassOpacity = useBrainStore((s) => s.glassOpacity);
   const setGlassOpacity = useBrainStore((s) => s.setGlassOpacity);
+  const displayMode = useBrainStore((s) => s.displayMode);
+  const setDisplayMode = useBrainStore((s) => s.setDisplayMode);
   const inflation = useBrainStore((s) => s.inflation);
   const setInflation = useBrainStore((s) => s.setInflation);
   const threshold = useBrainStore((s) => s.threshold);
@@ -108,6 +110,8 @@ export function InspectorDrawer() {
   const setShowSignalFlow = useBrainStore((s) => s.setShowSignalFlow);
   const showElectrodes = useBrainStore((s) => s.showElectrodes);
   const setShowElectrodes = useBrainStore((s) => s.setShowElectrodes);
+  const showHindbrain = useBrainStore((s) => s.showHindbrain);
+  const setShowHindbrain = useBrainStore((s) => s.setShowHindbrain);
   const idleOrbit = useBrainStore((s) => s.idleOrbit);
   const setIdleOrbit = useBrainStore((s) => s.setIdleOrbit);
   const cameraPreset = useBrainStore((s) => s.cameraPreset);
@@ -198,6 +202,37 @@ export function InspectorDrawer() {
                   <h3 className="font-mono text-[10px] tracking-[0.06em] text-[#8A94A6] uppercase">
                     Cortical Optics
                   </h3>
+                  <div
+                    role="group"
+                    aria-label="Cortical display mode"
+                    className="grid grid-cols-2 rounded-md bg-[#0B0D10]/70 p-0.5 ring-1 ring-white/[0.06]"
+                  >
+                    {(['waves', 'segments'] as const).map((mode) => {
+                      const active = displayMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setDisplayMode(mode)}
+                          aria-pressed={active}
+                          className={`relative rounded-[4px] py-1 text-[11px] font-medium transition-colors ${
+                            active ? 'text-[#E6EAF0]' : 'text-[#8A94A6] hover:text-[#CBD3DF]'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="inspector-display-mode"
+                              transition={SPRING}
+                              className="absolute inset-0 rounded-[4px] bg-[#191E26] ring-1 ring-white/[0.09]"
+                            />
+                          )}
+                          <span className="relative z-10">
+                            {mode === 'waves' ? 'Waves' : 'Segments'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="space-y-1">
                     <SliderRow
                       label="Cortical Inflation"
@@ -246,6 +281,12 @@ export function InspectorDrawer() {
                     onChange={setShowElectrodes}
                   />
                   <ToggleRow
+                    label="Cerebellum & Brainstem"
+                    description="Matte hindbrain landmarks (aparc+aseg)"
+                    checked={showHindbrain}
+                    onChange={setShowHindbrain}
+                  />
+                  <ToggleRow
                     label="Idle Drift"
                     description="Slow orbital rotation when untouched"
                     checked={idleOrbit}
@@ -275,7 +316,9 @@ export function InspectorDrawer() {
                     </div>
                     <div className="col-span-2">
                       <p className="text-[10px] text-[#8A94A6]">Topology</p>
-                      <p className="text-[#E6EAF0] tabular-nums">20,484 verts · 40,960 tris</p>
+                      <p className="text-[#E6EAF0] tabular-nums">
+                        20,484 verts · 40,960 tris · 68 DK regions
+                      </p>
                     </div>
                   </div>
                 </section>

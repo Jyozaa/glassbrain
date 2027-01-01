@@ -199,7 +199,7 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
       <group ref={nodeGroupRef}>
         {electrodes.map((node, index) => (
           <group key={node.label} position={node.position}>
-            <mesh geometry={nodeGeometries.core} material={nodeGeometries.coreMat} />
+            <mesh geometry={nodeGeometries.core} material={nodeGeometries.coreMat} raycast={() => null} />
             <mesh
               ref={(el) => {
                 pulseRingRefs.current[index] = el;
@@ -207,6 +207,7 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
               geometry={nodeGeometries.ring}
               material={nodeGeometries.ringMat}
               quaternion={nodeOrientations[index]}
+              raycast={() => null}
             />
           </group>
         ))}
@@ -214,7 +215,7 @@ export function SignalFlowLayer({ electrodes, reducedMotion }: SignalFlowLayerPr
 
       <group ref={arcGroupRef}>
         {arcAssets.map((asset) => (
-          <mesh key={asset.id} geometry={asset.geometry} material={asset.material} />
+          <mesh key={asset.id} geometry={asset.geometry} material={asset.material} raycast={() => null} />
         ))}
       </group>
     </group>

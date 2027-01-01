@@ -6,14 +6,34 @@ export type FrequencyBand = 'delta' | 'theta' | 'alpha' | 'beta';
 
 export type PresetId = 'alpha_surge' | 'perturbation_delta';
 
+export type DisplayMode = 'waves' | 'segments';
+
 export type CameraPreset = 'isometric' | 'axial' | 'sagittal' | 'coronal';
 
 export type InspectorTab = 'view' | 'anatomy' | 'lab';
 
+export interface AtlasRegion {
+  id: number;
+  code: string;
+  name: string;
+  hemisphere: 'lh' | 'rh' | 'medial';
+  lobe: string;
+  color: string;
+  centroid: [number, number, number];
+}
+
+export interface SubMeshData {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  vertexCount: number;
+  triangleCount: number;
+}
+
 /**
  * Standardized binary cortical geometry contract.
- * Consumes real FreeSurfer `fsaverage5` pial/inflated surfaces and morphological
- * curvature/sulcal maps in Surface RAS millimeters, with procedural fallback.
+ * Consumes real FreeSurfer `fsaverage5` pial/inflated surfaces, morphological
+ * curvature/sulcal maps, and 68-region Desikan-Killiany labels in Surface RAS mm.
  */
 export interface CorticalMeshData {
   positions: Float32Array;
@@ -24,6 +44,8 @@ export interface CorticalMeshData {
   inflatedPositions?: Float32Array;
   inflatedNormals?: Float32Array;
   curvature?: Float32Array;
+  aparcLabels?: Uint8Array;
+  regionBorder?: Float32Array;
   centerOffsetMm?: [number, number, number];
   hemisphere: Hemisphere;
   coordinateFrame: CoordinateFrame;
@@ -32,12 +54,8 @@ export interface CorticalMeshData {
   sourceTag: string;
 }
 
-export interface HeadShellData {
-  positions: Float32Array;
-  normals: Float32Array;
-  indices: Uint32Array;
-  vertexCount: number;
-  triangleCount: number;
+export interface HeadShellData extends SubMeshData {
+  neckFadeRange: [number, number];
 }
 
 export interface ElectrodeNode {
@@ -46,6 +64,16 @@ export interface ElectrodeNode {
   normal?: [number, number, number];
   active: boolean;
   region: 'frontal' | 'central' | 'temporal' | 'parietal' | 'occipital';
+}
+
+interface SubMeshManifestEntry {
+  vertexCount: number;
+  triangleCount: number;
+  files: {
+    positions: string;
+    normals: string;
+    indices: string;
+  };
 }
 
 export interface AnatomyManifest {
@@ -71,17 +99,21 @@ export interface AnatomyManifest {
       indices: string;
       curv: string;
       sulc: string;
+      aparcLabels: string;
     };
   };
-  headShell: {
+  atlas: {
+    name: string;
+    count: number;
+    file: string;
+  };
+  headShell: SubMeshManifestEntry & {
     surface: string;
-    vertexCount: number;
-    triangleCount: number;
-    files: {
-      positions: string;
-      normals: string;
-      indices: string;
-    };
+    neckFadeRange: [number, number];
+  };
+  hindbrain: {
+    cerebellum: SubMeshManifestEntry;
+    brainstem: SubMeshManifestEntry;
   };
   electrodes: {
     montage: string;

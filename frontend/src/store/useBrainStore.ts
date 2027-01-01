@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { ColormapName } from '@/lib/colormaps';
 import type {
   CameraPreset,
+  DisplayMode,
   FrequencyBand,
   InspectorTab,
   PresetId,
@@ -36,6 +37,7 @@ export const playbackClock = {
 export interface BrainState {
   isPlaying: boolean;
   preset: PresetId;
+  displayMode: DisplayMode;
   band: FrequencyBand;
   colormap: ColormapName;
   glassOpacity: number;
@@ -44,15 +46,19 @@ export interface BrainState {
   smoothing: number;
   showSignalFlow: boolean;
   showElectrodes: boolean;
+  showHindbrain: boolean;
   idleOrbit: boolean;
   cameraPreset: CameraPreset;
   cameraResetToken: number;
   inspectorOpen: boolean;
   inspectorTab: InspectorTab;
+  hoveredRegionId: number | null;
+  selectedRegionId: number | null;
 
   setPlaying: (playing: boolean) => void;
   togglePlaying: () => void;
   setPreset: (preset: PresetId) => void;
+  setDisplayMode: (mode: DisplayMode) => void;
   setBand: (band: FrequencyBand) => void;
   setColormap: (colormap: ColormapName) => void;
   setGlassOpacity: (opacity: number) => void;
@@ -61,11 +67,15 @@ export interface BrainState {
   setSmoothing: (smoothing: number) => void;
   setShowSignalFlow: (show: boolean) => void;
   setShowElectrodes: (show: boolean) => void;
+  setShowHindbrain: (show: boolean) => void;
   setIdleOrbit: (idle: boolean) => void;
   setCameraPreset: (preset: CameraPreset) => void;
   setInspectorOpen: (open: boolean) => void;
   toggleInspector: () => void;
   setInspectorTab: (tab: InspectorTab) => void;
+  setHoveredRegionId: (id: number | null) => void;
+  setSelectedRegionId: (id: number | null) => void;
+  toggleSelectedRegionId: (id: number | null) => void;
 }
 
 function clamp01(value: number): number {
@@ -76,6 +86,7 @@ function clamp01(value: number): number {
 export const useBrainStore = create<BrainState>((set) => ({
   isPlaying: true,
   preset: 'alpha_surge',
+  displayMode: 'waves',
   band: 'alpha',
   colormap: 'cividis',
   glassOpacity: 0.24,
@@ -84,11 +95,14 @@ export const useBrainStore = create<BrainState>((set) => ({
   smoothing: 0.48,
   showSignalFlow: true,
   showElectrodes: true,
+  showHindbrain: true,
   idleOrbit: true,
   cameraPreset: 'isometric',
   cameraResetToken: 0,
   inspectorOpen: false,
   inspectorTab: 'view',
+  hoveredRegionId: null,
+  selectedRegionId: null,
 
   setPlaying: (isPlaying) => set({ isPlaying }),
   togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
@@ -98,6 +112,7 @@ export const useBrainStore = create<BrainState>((set) => ({
         ? { preset, colormap: 'crameri_vik', band: 'beta', threshold: 0.14 }
         : { preset, colormap: 'cividis', band: 'alpha', threshold: 0.16 }
     ),
+  setDisplayMode: (displayMode) => set({ displayMode }),
   setBand: (band) => set({ band }),
   setColormap: (colormap) => set({ colormap }),
   setGlassOpacity: (glassOpacity) => set({ glassOpacity: clamp01(glassOpacity) }),
@@ -106,10 +121,18 @@ export const useBrainStore = create<BrainState>((set) => ({
   setSmoothing: (smoothing) => set({ smoothing: clamp01(smoothing) }),
   setShowSignalFlow: (showSignalFlow) => set({ showSignalFlow }),
   setShowElectrodes: (showElectrodes) => set({ showElectrodes }),
+  setShowHindbrain: (showHindbrain) => set({ showHindbrain }),
   setIdleOrbit: (idleOrbit) => set({ idleOrbit }),
   setCameraPreset: (cameraPreset) =>
     set((s) => ({ cameraPreset, cameraResetToken: s.cameraResetToken + 1 })),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
   toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+  setHoveredRegionId: (id) =>
+    set((s) => (s.hoveredRegionId === id ? s : { hoveredRegionId: id })),
+  setSelectedRegionId: (selectedRegionId) => set({ selectedRegionId }),
+  toggleSelectedRegionId: (id) =>
+    set((s) => ({
+      selectedRegionId: id === null || s.selectedRegionId === id ? null : id,
+    })),
 }));

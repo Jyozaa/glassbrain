@@ -1,0 +1,899 @@
+[
+  {
+    "id": 0,
+    "code": "medial-wall",
+    "name": "Medial Wall",
+    "hemisphere": "medial",
+    "lobe": "Medial",
+    "color": "#1E2430",
+    "centroid": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "id": 1,
+    "code": "lh-bankssts",
+    "name": "Left Banks of Superior Temporal Sulcus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#8D7761",
+    "centroid": [
+      -54.769,
+      -27.105,
+      -11.065
+    ]
+  },
+  {
+    "id": 2,
+    "code": "lh-caudalanteriorcingulate",
+    "name": "Left Caudal Anterior Cingulate",
+    "hemisphere": "lh",
+    "lobe": "Cingulate",
+    "color": "#645568",
+    "centroid": [
+      -4.697,
+      36.758,
+      12.074
+    ]
+  },
+  {
+    "id": 3,
+    "code": "lh-caudalmiddlefrontal",
+    "name": "Left Caudal Middle Frontal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#435C76",
+    "centroid": [
+      -36.044,
+      28.244,
+      28.588
+    ]
+  },
+  {
+    "id": 4,
+    "code": "lh-cuneus",
+    "name": "Left Cuneus",
+    "hemisphere": "lh",
+    "lobe": "Occipital",
+    "color": "#888162",
+    "centroid": [
+      -7.862,
+      -61.505,
+      3.014
+    ]
+  },
+  {
+    "id": 5,
+    "code": "lh-entorhinal",
+    "name": "Left Entorhinal Cortex",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#655242",
+    "centroid": [
+      -23.822,
+      10.37,
+      -47.88
+    ]
+  },
+  {
+    "id": 6,
+    "code": "lh-fusiform",
+    "name": "Left Fusiform Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#715D4B",
+    "centroid": [
+      -35.646,
+      -25.625,
+      -37.244
+    ]
+  },
+  {
+    "id": 7,
+    "code": "lh-inferiorparietal",
+    "name": "Left Inferior Parietal Lobule",
+    "hemisphere": "lh",
+    "lobe": "Parietal",
+    "color": "#588480",
+    "centroid": [
+      -41.6,
+      -49.37,
+      12.688
+    ]
+  },
+  {
+    "id": 8,
+    "code": "lh-inferiortemporal",
+    "name": "Left Inferior Temporal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#6C5846",
+    "centroid": [
+      -50.425,
+      -17.573,
+      -40.013
+    ]
+  },
+  {
+    "id": 9,
+    "code": "lh-isthmuscingulate",
+    "name": "Left Isthmus Cingulate Cortex",
+    "hemisphere": "lh",
+    "lobe": "Cingulate",
+    "color": "#5C4E61",
+    "centroid": [
+      -6.941,
+      -27.96,
+      1.519
+    ]
+  },
+  {
+    "id": 10,
+    "code": "lh-lateraloccipital",
+    "name": "Left Lateral Occipital Cortex",
+    "hemisphere": "lh",
+    "lobe": "Occipital",
+    "color": "#7D7659",
+    "centroid": [
+      -31.21,
+      -69.863,
+      -16.905
+    ]
+  },
+  {
+    "id": 11,
+    "code": "lh-lateralorbitofrontal",
+    "name": "Left Lateral Orbitofrontal Cortex",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#465D75",
+    "centroid": [
+      -25.33,
+      45.859,
+      -32.056
+    ]
+  },
+  {
+    "id": 12,
+    "code": "lh-lingual",
+    "name": "Left Lingual Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Occipital",
+    "color": "#6F694E",
+    "centroid": [
+      -15.699,
+      -48.792,
+      -20.669
+    ]
+  },
+  {
+    "id": 13,
+    "code": "lh-medialorbitofrontal",
+    "name": "Left Medial Orbitofrontal Cortex",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#4E6882",
+    "centroid": [
+      -6.417,
+      52.685,
+      -31.944
+    ]
+  },
+  {
+    "id": 14,
+    "code": "lh-middletemporal",
+    "name": "Left Middle Temporal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#78634F",
+    "centroid": [
+      -58.375,
+      -12.821,
+      -28.404
+    ]
+  },
+  {
+    "id": 15,
+    "code": "lh-parahippocampal",
+    "name": "Left Parahippocampal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#75604C",
+    "centroid": [
+      -24.495,
+      -13.707,
+      -34.416
+    ]
+  },
+  {
+    "id": 16,
+    "code": "lh-paracentral",
+    "name": "Left Paracentral Lobule",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#4C6780",
+    "centroid": [
+      -8.665,
+      -11.302,
+      39.99
+    ]
+  },
+  {
+    "id": 17,
+    "code": "lh-parsopercularis",
+    "name": "Left Pars Opercularis",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#5E7B96",
+    "centroid": [
+      -46.164,
+      32.409,
+      -2.914
+    ]
+  },
+  {
+    "id": 18,
+    "code": "lh-parsorbitalis",
+    "name": "Left Pars Orbitalis",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#526D86",
+    "centroid": [
+      -43.334,
+      56.693,
+      -28.844
+    ]
+  },
+  {
+    "id": 19,
+    "code": "lh-parstriangularis",
+    "name": "Left Pars Triangularis",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#66839E",
+    "centroid": [
+      -44.244,
+      48.076,
+      -13.941
+    ]
+  },
+  {
+    "id": 20,
+    "code": "lh-pericalcarine",
+    "name": "Left Pericalcarine Cortex",
+    "hemisphere": "lh",
+    "lobe": "Occipital",
+    "color": "#928B6B",
+    "centroid": [
+      -13.396,
+      -62.199,
+      -10.099
+    ]
+  },
+  {
+    "id": 21,
+    "code": "lh-postcentral",
+    "name": "Left Postcentral Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Parietal",
+    "color": "#4E7874",
+    "centroid": [
+      -43.595,
+      -6.034,
+      28.518
+    ]
+  },
+  {
+    "id": 22,
+    "code": "lh-posteriorcingulate",
+    "name": "Left Posterior Cingulate Cortex",
+    "hemisphere": "lh",
+    "lobe": "Cingulate",
+    "color": "#78677C",
+    "centroid": [
+      -5.835,
+      0.397,
+      21.567
+    ]
+  },
+  {
+    "id": 23,
+    "code": "lh-precentral",
+    "name": "Left Precentral Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#5B7894",
+    "centroid": [
+      -39.445,
+      7.386,
+      27.232
+    ]
+  },
+  {
+    "id": 24,
+    "code": "lh-precuneus",
+    "name": "Left Precuneus",
+    "hemisphere": "lh",
+    "lobe": "Parietal",
+    "color": "#48706C",
+    "centroid": [
+      -10.421,
+      -40.106,
+      20.961
+    ]
+  },
+  {
+    "id": 25,
+    "code": "lh-rostralanteriorcingulate",
+    "name": "Left Rostral Anterior Cingulate",
+    "hemisphere": "lh",
+    "lobe": "Cingulate",
+    "color": "#6F5F73",
+    "centroid": [
+      -4.581,
+      53.367,
+      -14.26
+    ]
+  },
+  {
+    "id": 26,
+    "code": "lh-rostralmiddlefrontal",
+    "name": "Left Rostral Middle Frontal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#55718D",
+    "centroid": [
+      -33.408,
+      60.481,
+      1.936
+    ]
+  },
+  {
+    "id": 27,
+    "code": "lh-superiorfrontal",
+    "name": "Left Superior Frontal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#4A647F",
+    "centroid": [
+      -12.22,
+      41.362,
+      27.875
+    ]
+  },
+  {
+    "id": 28,
+    "code": "lh-superiorparietal",
+    "name": "Left Superior Parietal Lobule",
+    "hemisphere": "lh",
+    "lobe": "Parietal",
+    "color": "#456C69",
+    "centroid": [
+      -23.951,
+      -44.01,
+      31.831
+    ]
+  },
+  {
+    "id": 29,
+    "code": "lh-superiortemporal",
+    "name": "Left Superior Temporal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#846F5A",
+    "centroid": [
+      -53.628,
+      1.246,
+      -19.185
+    ]
+  },
+  {
+    "id": 30,
+    "code": "lh-supramarginal",
+    "name": "Left Supramarginal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Parietal",
+    "color": "#608D88",
+    "centroid": [
+      -52.161,
+      -21.103,
+      15.757
+    ]
+  },
+  {
+    "id": 31,
+    "code": "lh-frontalpole",
+    "name": "Left Frontal Pole",
+    "hemisphere": "lh",
+    "lobe": "Frontal",
+    "color": "#6B88A3",
+    "centroid": [
+      -7.927,
+      82.575,
+      -25.485
+    ]
+  },
+  {
+    "id": 32,
+    "code": "lh-temporalpole",
+    "name": "Left Temporal Pole",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#8A745E",
+    "centroid": [
+      -31.511,
+      28.952,
+      -50.696
+    ]
+  },
+  {
+    "id": 33,
+    "code": "lh-transversetemporal",
+    "name": "Left Transverse Temporal Gyrus",
+    "hemisphere": "lh",
+    "lobe": "Temporal",
+    "color": "#947E68",
+    "centroid": [
+      -44.859,
+      -5.37,
+      -8.203
+    ]
+  },
+  {
+    "id": 34,
+    "code": "lh-insula",
+    "name": "Left Insular Cortex",
+    "hemisphere": "lh",
+    "lobe": "Insula",
+    "color": "#696E7E",
+    "centroid": [
+      -37.41,
+      13.811,
+      -13.645
+    ]
+  },
+  {
+    "id": 35,
+    "code": "rh-bankssts",
+    "name": "Right Banks of Superior Temporal Sulcus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#8D7761",
+    "centroid": [
+      52.482,
+      -23.156,
+      -9.959
+    ]
+  },
+  {
+    "id": 36,
+    "code": "rh-caudalanteriorcingulate",
+    "name": "Right Caudal Anterior Cingulate",
+    "hemisphere": "rh",
+    "lobe": "Cingulate",
+    "color": "#645568",
+    "centroid": [
+      4.176,
+      37.665,
+      11.924
+    ]
+  },
+  {
+    "id": 37,
+    "code": "rh-caudalmiddlefrontal",
+    "name": "Right Caudal Middle Frontal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#435C76",
+    "centroid": [
+      35.124,
+      29.996,
+      28.8
+    ]
+  },
+  {
+    "id": 38,
+    "code": "rh-cuneus",
+    "name": "Right Cuneus",
+    "hemisphere": "rh",
+    "lobe": "Occipital",
+    "color": "#888162",
+    "centroid": [
+      6.744,
+      -61.86,
+      4.075
+    ]
+  },
+  {
+    "id": 39,
+    "code": "rh-entorhinal",
+    "name": "Right Entorhinal Cortex",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#655242",
+    "centroid": [
+      22.775,
+      11.382,
+      -48.224
+    ]
+  },
+  {
+    "id": 40,
+    "code": "rh-fusiform",
+    "name": "Right Fusiform Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#715D4B",
+    "centroid": [
+      34.74,
+      -25.587,
+      -36.716
+    ]
+  },
+  {
+    "id": 41,
+    "code": "rh-inferiorparietal",
+    "name": "Right Inferior Parietal Lobule",
+    "hemisphere": "rh",
+    "lobe": "Parietal",
+    "color": "#588480",
+    "centroid": [
+      43.3,
+      -43.796,
+      13.319
+    ]
+  },
+  {
+    "id": 42,
+    "code": "rh-inferiortemporal",
+    "name": "Right Inferior Temporal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#6C5846",
+    "centroid": [
+      49.701,
+      -15.037,
+      -40.458
+    ]
+  },
+  {
+    "id": 43,
+    "code": "rh-isthmuscingulate",
+    "name": "Right Isthmus Cingulate Cortex",
+    "hemisphere": "rh",
+    "lobe": "Cingulate",
+    "color": "#5C4E61",
+    "centroid": [
+      6.559,
+      -27.379,
+      0.622
+    ]
+  },
+  {
+    "id": 44,
+    "code": "rh-lateraloccipital",
+    "name": "Right Lateral Occipital Cortex",
+    "hemisphere": "rh",
+    "lobe": "Occipital",
+    "color": "#7D7659",
+    "centroid": [
+      30.619,
+      -69.621,
+      -15.086
+    ]
+  },
+  {
+    "id": 45,
+    "code": "rh-lateralorbitofrontal",
+    "name": "Right Lateral Orbitofrontal Cortex",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#465D75",
+    "centroid": [
+      23.58,
+      45.912,
+      -33.365
+    ]
+  },
+  {
+    "id": 46,
+    "code": "rh-lingual",
+    "name": "Right Lingual Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Occipital",
+    "color": "#6F694E",
+    "centroid": [
+      14.997,
+      -48.288,
+      -20.106
+    ]
+  },
+  {
+    "id": 47,
+    "code": "rh-medialorbitofrontal",
+    "name": "Right Medial Orbitofrontal Cortex",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#4E6882",
+    "centroid": [
+      5.802,
+      53.347,
+      -31.035
+    ]
+  },
+  {
+    "id": 48,
+    "code": "rh-middletemporal",
+    "name": "Right Middle Temporal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#78634F",
+    "centroid": [
+      57.377,
+      -11.312,
+      -28.642
+    ]
+  },
+  {
+    "id": 49,
+    "code": "rh-parahippocampal",
+    "name": "Right Parahippocampal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#75604C",
+    "centroid": [
+      24.43,
+      -13.54,
+      -33.297
+    ]
+  },
+  {
+    "id": 50,
+    "code": "rh-paracentral",
+    "name": "Right Paracentral Lobule",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#4C6780",
+    "centroid": [
+      7.397,
+      -9.904,
+      39.716
+    ]
+  },
+  {
+    "id": 51,
+    "code": "rh-parsopercularis",
+    "name": "Right Pars Opercularis",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#5E7B96",
+    "centroid": [
+      45.191,
+      32.543,
+      -1.54
+    ]
+  },
+  {
+    "id": 52,
+    "code": "rh-parsorbitalis",
+    "name": "Right Pars Orbitalis",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#526D86",
+    "centroid": [
+      43.344,
+      57.357,
+      -27.269
+    ]
+  },
+  {
+    "id": 53,
+    "code": "rh-parstriangularis",
+    "name": "Right Pars Triangularis",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#66839E",
+    "centroid": [
+      45.467,
+      47.456,
+      -11.638
+    ]
+  },
+  {
+    "id": 54,
+    "code": "rh-pericalcarine",
+    "name": "Right Pericalcarine Cortex",
+    "hemisphere": "rh",
+    "lobe": "Occipital",
+    "color": "#928B6B",
+    "centroid": [
+      12.219,
+      -61.539,
+      -9.215
+    ]
+  },
+  {
+    "id": 55,
+    "code": "rh-postcentral",
+    "name": "Right Postcentral Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Parietal",
+    "color": "#4E7874",
+    "centroid": [
+      41.525,
+      -4.684,
+      28.841
+    ]
+  },
+  {
+    "id": 56,
+    "code": "rh-posteriorcingulate",
+    "name": "Right Posterior Cingulate Cortex",
+    "hemisphere": "rh",
+    "lobe": "Cingulate",
+    "color": "#78677C",
+    "centroid": [
+      4.875,
+      0.868,
+      22.051
+    ]
+  },
+  {
+    "id": 57,
+    "code": "rh-precentral",
+    "name": "Right Precentral Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#5B7894",
+    "centroid": [
+      37.407,
+      8.257,
+      28.468
+    ]
+  },
+  {
+    "id": 58,
+    "code": "rh-precuneus",
+    "name": "Right Precuneus",
+    "hemisphere": "rh",
+    "lobe": "Parietal",
+    "color": "#48706C",
+    "centroid": [
+      9.381,
+      -39.032,
+      22.162
+    ]
+  },
+  {
+    "id": 59,
+    "code": "rh-rostralanteriorcingulate",
+    "name": "Right Rostral Anterior Cingulate",
+    "hemisphere": "rh",
+    "lobe": "Cingulate",
+    "color": "#6F5F73",
+    "centroid": [
+      4.632,
+      53.238,
+      -13.779
+    ]
+  },
+  {
+    "id": 60,
+    "code": "rh-rostralmiddlefrontal",
+    "name": "Right Rostral Middle Frontal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#55718D",
+    "centroid": [
+      33.028,
+      60.294,
+      2.734
+    ]
+  },
+  {
+    "id": 61,
+    "code": "rh-superiorfrontal",
+    "name": "Right Superior Frontal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#4A647F",
+    "centroid": [
+      11.874,
+      43.205,
+      27.599
+    ]
+  },
+  {
+    "id": 62,
+    "code": "rh-superiorparietal",
+    "name": "Right Superior Parietal Lobule",
+    "hemisphere": "rh",
+    "lobe": "Parietal",
+    "color": "#456C69",
+    "centroid": [
+      22.663,
+      -42.503,
+      33.659
+    ]
+  },
+  {
+    "id": 63,
+    "code": "rh-superiortemporal",
+    "name": "Right Superior Temporal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#846F5A",
+    "centroid": [
+      53.396,
+      4.596,
+      -20.493
+    ]
+  },
+  {
+    "id": 64,
+    "code": "rh-supramarginal",
+    "name": "Right Supramarginal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Parietal",
+    "color": "#608D88",
+    "centroid": [
+      51.176,
+      -15.529,
+      15.328
+    ]
+  },
+  {
+    "id": 65,
+    "code": "rh-frontalpole",
+    "name": "Right Frontal Pole",
+    "hemisphere": "rh",
+    "lobe": "Frontal",
+    "color": "#6B88A3",
+    "centroid": [
+      8.393,
+      81.865,
+      -27.3
+    ]
+  },
+  {
+    "id": 66,
+    "code": "rh-temporalpole",
+    "name": "Right Temporal Pole",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#8A745E",
+    "centroid": [
+      30.785,
+      28.844,
+      -48.843
+    ]
+  },
+  {
+    "id": 67,
+    "code": "rh-transversetemporal",
+    "name": "Right Transverse Temporal Gyrus",
+    "hemisphere": "rh",
+    "lobe": "Temporal",
+    "color": "#947E68",
+    "centroid": [
+      43.997,
+      -3.314,
+      -6.987
+    ]
+  },
+  {
+    "id": 68,
+    "code": "rh-insula",
+    "name": "Right Insular Cortex",
+    "hemisphere": "rh",
+    "lobe": "Insula",
+    "color": "#696E7E",
+    "centroid": [
+      37.253,
+      14.509,
+      -14.172
+    ]
+  }
+]

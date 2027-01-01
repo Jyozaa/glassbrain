@@ -1,5 +1,5 @@
-import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadAnatomy, type LoadedAnatomy } from '@/lib/anatomyLoader';
 import { buildColormapTexture, type ColormapName } from '@/lib/colormaps';
@@ -8,8 +8,13 @@ import {
   BAND_INDEX,
   MM_TO_SCENE,
   RAS_TO_THREE_ROTATION,
+  type AtlasRegion,
 } from '@/types/brain';
-import { createCorticalMaterial } from './corticalShader';
+import {
+  buildAtlasPaletteTexture,
+  createCorticalMaterial,
+  createHindbrainMaterial,
+} from './corticalShader';
 import { createGlassShellMaterial } from './glassShellShader';
 import { SignalFlowLayer } from './SignalFlowLayer';
 import { CameraRig } from './CameraRig';
@@ -31,12 +36,19 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 interface BrainRigProps {
   anatomy: LoadedAnatomy;
   reducedMotion: boolean;
 }
 
 function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
+  const hindbrainGroupRef = useRef<THREE.Group | null>(null);
+
   const corticalGeometry = useMemo(() => {
     const c = anatomy.cortex;
     const geo = new THREE.BufferGeometry();
@@ -53,6 +65,18 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     geo.setAttribute('aCurv', new THREE.BufferAttribute(c.curvature ?? c.sulcalDepth, 1));
     geo.setAttribute('aSulc', new THREE.BufferAttribute(c.sulcalDepth, 1));
     geo.setAttribute('aActivation', new THREE.BufferAttribute(c.activations, 1));
+
+    const regionIds = new Float32Array(c.vertexCount);
+    if (c.aparcLabels) {
+      for (let i = 0; i < c.vertexCount; i += 1) {
+        regionIds[i] = c.aparcLabels[i];
+      }
+    }
+    geo.setAttribute('aRegionId', new THREE.BufferAttribute(regionIds, 1));
+    geo.setAttribute(
+      'aRegionBorder',
+      new THREE.BufferAttribute(c.regionBorder ?? new Float32Array(c.vertexCount), 1)
+    );
     geo.setIndex(new THREE.BufferAttribute(c.indices, 1));
     geo.computeBoundingSphere();
     return geo;
@@ -68,6 +92,28 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     return geo;
   }, [anatomy]);
 
+  const cerebellumGeometry = useMemo(() => {
+    if (!anatomy.cerebellum) return null;
+    const cb = anatomy.cerebellum;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(cb.positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(cb.normals, 3));
+    geo.setIndex(new THREE.BufferAttribute(cb.indices, 1));
+    geo.computeBoundingSphere();
+    return geo;
+  }, [anatomy]);
+
+  const brainstemGeometry = useMemo(() => {
+    if (!anatomy.brainstem) return null;
+    const bs = anatomy.brainstem;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(bs.positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(bs.normals, 3));
+    geo.setIndex(new THREE.BufferAttribute(bs.indices, 1));
+    geo.computeBoundingSphere();
+    return geo;
+  }, [anatomy]);
+
   const colormapTextures = useMemo<Record<ColormapName, THREE.DataTexture>>(
     () => ({
       cividis: buildColormapTexture('cividis'),
@@ -77,26 +123,89 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     []
   );
 
+  const atlasPaletteTexture = useMemo(
+    () => buildAtlasPaletteTexture(anatomy.atlas),
+    [anatomy.atlas]
+  );
+
   const corticalMaterial = useMemo(() => {
-    const mat = createCorticalMaterial(colormapTextures.cividis);
+    const mat = createCorticalMaterial(colormapTextures.cividis, atlasPaletteTexture);
     const offset = anatomy.cortex.centerOffsetMm ?? [0, 0, 0];
     mat.uniforms.uCenterOffsetMm.value.set(offset[0], offset[1], offset[2]);
     return mat;
-  }, [colormapTextures, anatomy]);
+  }, [colormapTextures, atlasPaletteTexture, anatomy]);
 
-  const glassMaterial = useMemo(() => createGlassShellMaterial(0.24), []);
+  const glassMaterial = useMemo(
+    () => createGlassShellMaterial(0.24, anatomy.headShell.neckFadeRange),
+    [anatomy.headShell.neckFadeRange]
+  );
+
+  const hindbrainMaterial = useMemo(() => createHindbrainMaterial(), []);
 
   useEffect(() => {
     return () => {
       corticalGeometry.dispose();
       shellGeometry.dispose();
+      cerebellumGeometry?.dispose();
+      brainstemGeometry?.dispose();
       corticalMaterial.dispose();
       glassMaterial.dispose();
+      hindbrainMaterial.dispose();
+      atlasPaletteTexture.dispose();
       colormapTextures.cividis.dispose();
       colormapTextures.inferno.dispose();
       colormapTextures.crameri_vik.dispose();
     };
-  }, [corticalGeometry, shellGeometry, corticalMaterial, glassMaterial, colormapTextures]);
+  }, [
+    corticalGeometry,
+    shellGeometry,
+    cerebellumGeometry,
+    brainstemGeometry,
+    corticalMaterial,
+    glassMaterial,
+    hindbrainMaterial,
+    atlasPaletteTexture,
+    colormapTextures,
+  ]);
+
+  const resolveRegionId = useCallback(
+    (event: ThreeEvent<PointerEvent | MouseEvent>): number | null => {
+      const labels = anatomy.cortex.aparcLabels;
+      if (!labels || !event.face) return null;
+      const state = useBrainStore.getState();
+      if (state.inflation > 0.08) return null;
+      const rid = labels[event.face.a];
+      return rid > 0 ? rid : null;
+    },
+    [anatomy.cortex.aparcLabels]
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ThreeEvent<PointerEvent>) => {
+      event.stopPropagation();
+      const rid = resolveRegionId(event);
+      useBrainStore.getState().setHoveredRegionId(rid);
+      document.body.style.cursor = rid !== null ? 'pointer' : 'auto';
+    },
+    [resolveRegionId]
+  );
+
+  const handlePointerOut = useCallback(() => {
+    useBrainStore.getState().setHoveredRegionId(null);
+    document.body.style.cursor = 'auto';
+  }, []);
+
+  const handleClick = useCallback(
+    (event: ThreeEvent<MouseEvent>) => {
+      if (event.delta > 4) return;
+      event.stopPropagation();
+      const rid = resolveRegionId(event);
+      if (rid !== null) {
+        useBrainStore.getState().toggleSelectedRegionId(rid);
+      }
+    },
+    [resolveRegionId]
+  );
 
   // Zero-re-render GPU uniform driver
   useFrame((_, delta) => {
@@ -112,15 +221,56 @@ function BrainRig({ anatomy, reducedMotion }: BrainRigProps) {
     uniforms.uSignedMode.value = state.colormap === 'crameri_vik' ? 1.0 : 0.0;
     uniforms.uPresetMode.value = state.preset === 'perturbation_delta' ? 1.0 : 0.0;
     uniforms.uInflation.value = state.inflation;
+    uniforms.uDisplayMode.value = state.displayMode === 'segments' ? 1.0 : 0.0;
+    uniforms.uHoveredRegion.value = state.hoveredRegionId ?? -1.0;
+    uniforms.uSelectedRegion.value = state.selectedRegionId ?? -1.0;
 
     glassMaterial.uniforms.uOpacity.value = state.glassOpacity;
     glassMaterial.uniforms.uInflation.value = state.inflation;
+
+    // Fade hindbrain structures smoothly before inflated cortex reaches them
+    const hbOpacity = 1.0 - smoothstep(0.0, 0.35, state.inflation);
+    hindbrainMaterial.uniforms.uOpacity.value = hbOpacity;
+    hindbrainMaterial.transparent = hbOpacity < 0.99;
+    hindbrainMaterial.depthWrite = hbOpacity > 0.92;
+    if (hindbrainGroupRef.current) {
+      hindbrainGroupRef.current.visible = state.showHindbrain && hbOpacity > 0.01;
+    }
   });
 
   return (
     <group rotation={RAS_TO_THREE_ROTATION} scale={MM_TO_SCENE}>
-      <mesh geometry={corticalGeometry} material={corticalMaterial} />
-      <mesh geometry={shellGeometry} material={glassMaterial} renderOrder={2} />
+      <mesh
+        geometry={corticalGeometry}
+        material={corticalMaterial}
+        onPointerMove={handlePointerMove}
+        onPointerOut={handlePointerOut}
+        onClick={handleClick}
+      />
+
+      <group ref={hindbrainGroupRef}>
+        {cerebellumGeometry && (
+          <mesh
+            geometry={cerebellumGeometry}
+            material={hindbrainMaterial}
+            raycast={() => null}
+          />
+        )}
+        {brainstemGeometry && (
+          <mesh
+            geometry={brainstemGeometry}
+            material={hindbrainMaterial}
+            raycast={() => null}
+          />
+        )}
+      </group>
+
+      <mesh
+        geometry={shellGeometry}
+        material={glassMaterial}
+        renderOrder={2}
+        raycast={() => null}
+      />
       <SignalFlowLayer electrodes={anatomy.electrodes} reducedMotion={reducedMotion} />
     </group>
   );
@@ -154,7 +304,11 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, ErrorBounda
   }
 }
 
-export function GlassBrainScene() {
+interface GlassBrainSceneProps {
+  onAtlasLoaded?: (atlasById: Map<number, AtlasRegion>) => void;
+}
+
+export function GlassBrainScene({ onAtlasLoaded }: GlassBrainSceneProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [contextLost, setContextLost] = useState(false);
   const [anatomy, setAnatomy] = useState<LoadedAnatomy | null>(null);
@@ -162,12 +316,14 @@ export function GlassBrainScene() {
   useEffect(() => {
     let active = true;
     loadAnatomy().then((loaded) => {
-      if (active) setAnatomy(loaded);
+      if (!active) return;
+      setAnatomy(loaded);
+      onAtlasLoaded?.(loaded.atlasById);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [onAtlasLoaded]);
 
   return (
     <div className="relative h-full w-full bg-[#0B0D10]">
@@ -184,11 +340,14 @@ export function GlassBrainScene() {
         ) : (
           <Canvas
             dpr={[1, 2]}
-            camera={{ position: [3.15, 1.42, 2.7], fov: 36, near: 0.1, far: 50 }}
+            camera={{ position: [3.25, 1.38, 2.85], fov: 36, near: 0.1, far: 50 }}
             gl={{
               antialias: true,
               powerPreference: 'high-performance',
               alpha: false,
+            }}
+            onPointerMissed={() => {
+              useBrainStore.getState().setSelectedRegionId(null);
             }}
             onCreated={({ gl }) => {
               const canvas = gl.domElement;

@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "dataset": "fsaverage5",
-  "source": "FreeSurfer 6 fsaverage (ico-5) via MNE-Python 1.13.2",
+  "source": "FreeSurfer 6 fsaverage (ico-5, aparc, aparc+aseg, head-dense) via MNE-Python 1.13.2",
   "coordinateFrame": "SurfaceRAS",
   "units": "mm",
   "mmToScene": 0.01,
@@ -24,17 +24,47 @@
       "inflatedNormals": "inflated_normals.bin",
       "indices": "indices.bin",
       "curv": "curv.bin",
-      "sulc": "sulc.bin"
+      "sulc": "sulc.bin",
+      "aparcLabels": "aparc_labels.bin"
     }
   },
+  "atlas": {
+    "name": "Desikan-Killiany (aparc)",
+    "count": 68,
+    "file": "atlas.json"
+  },
   "headShell": {
-    "surface": "outer_skin (BEM 5120)",
-    "vertexCount": 2562,
-    "triangleCount": 5120,
+    "surface": "fsaverage-head-dense.fif (decimated 22000 tris, Taubin-smoothed)",
+    "vertexCount": 10934,
+    "triangleCount": 22000,
+    "neckFadeRange": [
+      -135.19,
+      -93.19
+    ],
     "files": {
       "positions": "head_positions.bin",
       "normals": "head_normals.bin",
       "indices": "head_indices.bin"
+    }
+  },
+  "hindbrain": {
+    "cerebellum": {
+      "vertexCount": 2602,
+      "triangleCount": 5200,
+      "files": {
+        "positions": "cerebellum_positions.bin",
+        "normals": "cerebellum_normals.bin",
+        "indices": "cerebellum_indices.bin"
+      }
+    },
+    "brainstem": {
+      "vertexCount": 1202,
+      "triangleCount": 2400,
+      "files": {
+        "positions": "brainstem_positions.bin",
+        "normals": "brainstem_normals.bin",
+        "indices": "brainstem_indices.bin"
+      }
     }
   },
   "electrodes": {
@@ -50,11 +80,19 @@
     "indices.bin": 491520,
     "curv.bin": 81936,
     "sulc.bin": 81936,
-    "head_positions.bin": 30744,
-    "head_normals.bin": 30744,
-    "head_indices.bin": 61440,
-    "electrodes.json": 6782
+    "aparc_labels.bin": 20484,
+    "head_positions.bin": 131208,
+    "head_normals.bin": 131208,
+    "head_indices.bin": 264000,
+    "cerebellum_positions.bin": 31224,
+    "cerebellum_normals.bin": 31224,
+    "cerebellum_indices.bin": 62400,
+    "brainstem_positions.bin": 14424,
+    "brainstem_normals.bin": 14424,
+    "brainstem_indices.bin": 28800,
+    "electrodes.json": 6744,
+    "atlas.json": 16197
   },
-  "totalBytesRaw": 1768334,
-  "totalBytesGzip": 1313015
+  "totalBytesRaw": 2390961,
+  "totalBytesGzip": 1698624
 }
