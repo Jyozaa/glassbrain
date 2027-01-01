@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glassbrain-physics"
+version = "0.1.0"
+description = "MNE-Python reference verification, Surface RAS contracts, and OpenNeuro metadata checks for GlassBrain."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "mne>=1.13.2",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "nibabel>=5.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
